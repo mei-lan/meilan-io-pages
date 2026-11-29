@@ -139,6 +139,7 @@ function render(){
   const lunarPoint = project(moon.dir,cam);
   if(lights.Moon && lunarPoint && moon.alt >= skyline(moon.az))visible.push({star:moonTarget,...lunarPoint});
   updateCallout(now,cam,figureLabel);
+  updateHover();
   if(slew || timeSpeed || timeTravel)schedule();
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(render);}
@@ -153,30 +154,37 @@ function panWheel(e){
 }
 for(const surface of [sky,dismissBody])surface.addEventListener('wheel',panWheel,{passive:false});
 sky.onpointerdown=dismissBody.onpointerdown=e=>{if(dragging||e.button!==0)return;dragging={onRing:e.currentTarget===dismissBody,id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};moved=false;sky.setPointerCapture(e.pointerId);};
-sky.onpointermove=e=>{if(!dragging||e.pointerId!==dragging.id)return;if(!moved&&Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<4)return;moved=true;turn((dragging.x-e.clientX)*2/scale,(e.clientY-dragging.y)*2/scale);dragging.x=e.clientX;dragging.y=e.clientY;};
-function pickSkyObject(e,snapToNearest){
-  const radius=snapToNearest?28:14;
-  let best=Infinity,hit=null;
+sky.onpointermove=e=>{if(!dragging||e.pointerId!==dragging.id)return;if(!moved&&Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<4)return;moved=true;sky.classList.add('dragging');turn((dragging.x-e.clientX)*2/scale,(e.clientY-dragging.y)*2/scale);dragging.x=e.clientX;dragging.y=e.clientY;};
+// A click or tap picks the nearest named body within 28px, the same for a mouse
+// as for a finger. Undefined means the point is on the ground, which leaves the selection alone.
+function pickSkyObject({clientX,clientY}){
+  if(!clearOfRim(viewRay(camera(sceneTime()),clientX,clientY)))return;
+  let best=28,hit=null;
   for(const {star,x,y} of visible){
-    if(snapToNearest && !star.name)continue;
-    const distance=Math.hypot(x-e.clientX,y-e.clientY);
-    if(distance>radius)continue;
-    const score=snapToNearest?distance:distance+Math.max(0,star.mag??0)*.45;
-    if(score<best){best=score;hit=star;}
+    if(!star.name)continue;
+    const distance=Math.hypot(x-clientX,y-clientY);
+    if(distance<=best){best=distance;hit=star;}
   }
   return hit;
 }
+// The pointing hand shows what a click would select, including while the sky turns under a still mouse.
+let hoverPoint=null;
+function updateHover(){
+  sky.classList.toggle('overBody',!!hoverPoint && !moved && !!pickSkyObject(hoverPoint));
+}
+sky.addEventListener('pointermove',e=>{
+  hoverPoint=e.pointerType==='touch'?null:{clientX:e.clientX,clientY:e.clientY};
+  updateHover();
+});
+sky.addEventListener('pointerleave',()=>{hoverPoint=null;updateHover();});
 function release(e){if(!dragging||e.pointerId!==dragging.id)return;
   if(!moved && e.type==='pointerup' && dragging.onRing){
     dismissSelection();
   }else if(!moved && e.type==='pointerup'){
-    const snapToNearest=e.pointerType==='touch';
-    if(!snapToNearest || clearOfRim(viewRay(camera(sceneTime()),e.clientX,e.clientY))){
-      const hit=pickSkyObject(e,snapToNearest);
-      choose(hit===selected ? null : hit,false);
-    }
+    const hit=pickSkyObject(e);
+    if(hit!==undefined)choose(hit===selected ? null : hit,false);
   }
-  dragging=null;lastBg=0;schedule();
+  dragging=null;moved=false;sky.classList.remove('dragging');lastBg=0;schedule();
 }
 sky.onpointerup=release;sky.onpointercancel=release;sky.onlostpointercapture=release;
 function resetView(){choose(null,false);azimuth=scene.bearing*rad;altitude=scene.elevation*rad;lastBg=0;schedule();}
