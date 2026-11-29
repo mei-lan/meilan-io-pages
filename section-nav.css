@@ -1,0 +1,28 @@
+.section-nav {
+  display: flex;
+  width: fit-content;
+  margin-inline: 40px;
+  padding-top: 16px;
+  gap: 24px;
+  position: relative;
+  z-index: 2;
+  font: 500 1rem/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+.section-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ccc8c5;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.section-nav a::after { content: none; }
+.section-nav a[aria-current="page"] { color: #f2cd87; border-bottom-color: currentColor; }
+.section-nav a:hover { background: transparent; border-bottom: 2px solid currentColor; }
+.section-nav a:focus-visible { outline: 2px solid #f2cd87; outline-offset: 3px; }
+@media (max-width: 560px) {
+  .section-nav { margin-inline: 24px; padding-top: 8px; }
+}
+@media print {
+  .section-nav { display: none; }
+}

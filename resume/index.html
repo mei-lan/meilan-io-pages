@@ -113,9 +113,14 @@
       .work { gap: 16px; } a::after { content: none; }
     }
   </style>
+  <link rel="stylesheet" href="../section-nav.css">
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
+  <nav class="section-nav" aria-label="Main">
+    <a href="../resume/" aria-current="page">resume</a>
+    <a href="../projects/">dumb projects</a>
+  </nav>
   <div class="stage" id="stage"><canvas id="me" role="img" aria-label="A small 3D Mei-Lan on a turntable"></canvas></div>
   <main>
     <p class="large">Hi, I'm Mei-Lan. I make things humans can use to understand <button type="button" class="topic" aria-controls="articles writer pact">themselves</button>, <button type="button" class="topic" aria-controls="pact">each other</button>, and <button type="button" class="topic" aria-controls="windborne">the world</button>.</p>

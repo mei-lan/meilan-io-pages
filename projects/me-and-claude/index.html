@@ -1,0 +1,721 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Claude Rides</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap">
+<style>
+  /* Layout: a grid of tiny sprite scenes standing on one flat colour band, each with a white map label (same kit as the resume page). */
+  :root {
+    --ink: #1d2a3a;
+    --soft: rgba(29, 42, 58, .68);
+    --card: rgba(255, 255, 255, .92);
+    --hair: rgba(29, 42, 58, .14);
+    --band: #9793d2;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --u: 6px; /* one art pixel */
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--band); color: var(--ink); font: 14px/1.4 var(--mono); transition: background-color .2s; }
+  .wrap { max-width: 960px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .card { background: var(--card); border-radius: 6px; box-shadow: 0 0 0 1px var(--hair); }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 10px 14px 12px; }
+  h1 { font-size: 16px; letter-spacing: .14em; text-transform: uppercase; margin: 0; }
+  .intro p { margin: 0; color: var(--soft); }
+  .swatches { display: flex; align-items: center; gap: 8px; }
+  .swatches span { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); margin-right: 2px; }
+  .swatches button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; cursor: pointer; background: var(--c); box-shadow: inset 0 0 0 1px var(--hair); }
+  .swatches button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px #fff; }
+  .swatches button:focus-visible, .scene:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .creator { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 14px; margin-bottom: 12px; }
+  .creator .scene { background: var(--band); transition: background-color .2s; }
+  .creator .scene canvas { aspect-ratio: 44 / 24; }
+  .opts { display: grid; gap: 12px; flex: 1 1 280px; min-width: 0; }
+  .opt { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: 6px 10px; }
+  .opt > span { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+  .opt .swatches, .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg button { font: inherit; color: inherit; background: #fff; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--hair); padding: 5px 10px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .seg button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  @media (max-width: 480px) { .opt { grid-template-columns: 1fr; } }
+  .takes { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(44 * var(--u))), 1fr)); gap: 32px 24px; align-items: end; }
+  .take { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+  .scene { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; display: block; width: calc(44 * var(--u)); max-width: 100%;
+           border-radius: 6px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .scene canvas { width: 100%; height: auto; }
+  .label { padding: 8px 12px 9px; }
+  h2 { font-size: 15px; font-weight: 500; margin: 0; }
+  h2 b { font-size: 12px; letter-spacing: .12em; margin-right: 8px; }
+  .label p { margin: 0; color: var(--soft); font-size: 13px; }
+</style>
+
+<div class="wrap">
+  <section class="card creator" aria-labelledby="creator-title">
+    <button class="scene" data-scene="rider" aria-label="Your rider from the front, the side and the back. Tap to jump."><canvas width="44" height="24"></canvas></button>
+    <div class="opts">
+      <h1 id="creator-title">Pick your rider</h1>
+      <div class="opt"><span id="l-len">Hair length</span><div class="seg" id="opt-len" role="group" aria-labelledby="l-len"></div></div>
+      <div class="opt"><span id="l-hair">Hair color</span><div class="swatches" id="opt-hair" role="group" aria-labelledby="l-hair"></div></div>
+      <div class="opt"><span id="l-skin">Skin tone</span><div class="swatches" id="opt-skin" role="group" aria-labelledby="l-skin"></div></div>
+      <div class="opt"><span id="l-style">Top</span><div class="seg" id="opt-style" role="group" aria-labelledby="l-style"></div></div>
+      <div class="opt"><span id="l-top">Top color</span><div class="swatches" id="opt-top" role="group" aria-labelledby="l-top"></div></div>
+      <div class="opt"><span id="l-bottom">Bottoms</span><div class="seg" id="opt-bottom" role="group" aria-labelledby="l-bottom"></div></div>
+      <div class="opt"><span id="l-bot">Bottom color</span><div class="swatches" id="opt-bot" role="group" aria-labelledby="l-bot"></div></div>
+      <div class="opt"><span></span><div class="seg"><button type="button" id="shuffle">Shuffle</button><button type="button" id="reset">Mei-Lan</button></div></div>
+    </div>
+  </section>
+  <header class="card intro">
+    <div><p>Seventeen takes on a loop. Tap one to replay it.</p></div>
+    <div class="swatches" id="swatches"><span>Backdrop</span></div>
+  </header>
+  <ol class="takes" id="takes"></ol>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const TAKES = [ // id, name, where the move comes from
+  ["skip", "Skip", "Claude Code: skip"],
+  ["waddle", "Waddle and peek", "Claude Code: waddle, peek"],
+  ["dance", "Tap dance", "Claude Code: tap, spin"],
+  ["twirl", "Twirl", "Claude Code: turn"],
+  ["coin", "Coin hop", "Claude Code: coin-hop"],
+  ["jump", "Jump", "Claude Code: jump, celebrate"],
+  ["drop", "Drop in", "Claude Code: drop"],
+  ["sneeze", "Sneeze", "Claude Code: sneeze"],
+  ["boop", "Boop", "Claude Code: boop, wink"],
+  ["type", "Type", "New: laptop, builds this page"],
+  ["think", "Think", "New: Claude Code spinner"],
+  ["nap", "Nap", "New"],
+  ["float", "Float", "New: your balloons"],
+  ["trot", "Trot, then gallop", "Side view"],
+  ["patrol", "Patrol", "Side view, turns to face you"],
+  ["typeS", "Type, side on", "Side view, as in your screenshot"],
+  ["bug", "Bug hop", "Side view"],
+];
+const lum = (hex) => [1, 3, 5].reduce((sum, i, k) => sum + [.2126, .7152, .0722][k] * (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2, 0);
+const byDark = (list) => list.slice().sort((a, b) => lum(a[1]) - lum(b[1])); // every swatch row runs darkest to lightest
+const at = (list, name) => list.findIndex((c) => c[0] === name);
+const BANDS = byDark([["Dusk", "#9793d2"], ["Dawn", "#e09a85"], ["Meadow", "#a9b36a"], ["Sky", "#a9d6ee"], ["Night", "#1d2a3a"], ["Paper", "#fbf8f4"]]);
+
+/* ---------- pixels ---------- */
+const PAL = {
+  k: "#1d2a3a", i: "#1d2a3a", j: "#cf4b35", q: "#2e2c3a", h: "#5b3a30", s: "#f3c8a6", S: "#e49a86", e: "#cfeaf2",
+  r: "#cf4b35", R: "#a23c2c", b: "#2e2c3a", B: "#1f1d28",
+  w: "#fbf8f4", g: "#c9ced4", G: "#8d949e", y: "#f2bb45", o: "#e8703a",
+  n: "#5d9d5c", N: "#3f7448", u: "#4f86d8", U: "#2c5f86", V: "#234d70",
+  p: "#f2a3b5", P: "#d9768f", t: "#3fa79b", T: "#8fd3c9", a: "#c9a070", A: "#7d664a", c: "#5f93b3", C: "#d97757",
+};
+const SHADE = "rgba(29,42,58,.22)";
+const W = 44, H = 32, GY = 28, Y0 = GY - 17;
+
+function G(ctx) {
+  return {
+    ctx,
+    px(x, y, c) { ctx.fillStyle = PAL[c] || c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); },
+    rect(x, y, w, h, c) { ctx.fillStyle = PAL[c] || c; ctx.fillRect(Math.round(x), Math.round(y), w, h); },
+    spr(rows, x, y, pal) {
+      x = Math.round(x); y = Math.round(y);
+      for (let j = 0; j < rows.length; j++) { const r = rows[j];
+        for (let i = 0; i < r.length; i++) { const ch = r[i]; if (ch === "." || ch === " ") continue;
+          ctx.fillStyle = (pal && pal[ch]) || PAL[ch]; ctx.fillRect(x + i, y + j, 1, 1); } }
+    },
+    line(x0, y0, x1, y1, c) {
+      x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+      const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+      for (;;) { this.px(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+    },
+    alpha(v, fn) { const o = ctx.globalAlpha; ctx.globalAlpha = v; fn(); ctx.globalAlpha = o; },
+    shadow(cx, w = 9, y = GY + 1) { this.rect(cx - (w >> 1), y, w, 1, SHADE); },
+  };
+}
+
+/* ---------- me ---------- */
+const HEAD = [
+  "....hhhhh....",
+  "..hhhhhhhhh..",
+  ".hhhhhshhhhh.",
+  ".hhhssssshhh.",
+  ".hhssssssshh.",
+  ".hhsisssishh.",
+  ".hhsisssishh.",
+  "hhhSsssssShhh",
+  "hhhhssssshhhh",
+];
+const BODY = [
+  ".hh.rrbrr.hh.",
+  "hhh.rrbrr.hhh",
+  ".hh.rrbrr.hh.",
+  "....rrbrr....",
+  "...bbbbbbb...",
+  "..bbbbbbbbb..",
+];
+const LEGS = [
+  "....ss.ss....",
+  "....BB.BB....",
+  "....BB.BB....",
+];
+// hair lengths: the same face, with the hair drawn for each length, front and side
+const PLAIN = ["....rrbrr....", "....rrbrr....", "....rrbrr....", "....rrbrr....", "...bbbbbbb...", "..bbbbbbbbb.."];
+const HEAD_SHORT = [ // spiked up, forehead clear
+  "...h.h.hh....",
+  "..hhhhhhhhh..",
+  "..hhhhhhhhh..",
+  "..hhssssshh..",
+  "..hsssssssh..",
+  "..hsisssish..",
+  "..ssisssiss..",
+  "...SsssssS...",
+  "....sssss....",
+];
+const HEADB_SHORT = [
+  "...h.h.hh....",
+  "..hhhhhhhhh..",
+  "..hhhhhhhhh..",
+  "..hhhhhhhhh..",
+  "..hhhhhhhhh..",
+  "..hhhhhhhhh..",
+  "..shhhhhhhs..",
+  "....hhhhh....",
+  "....sssss....",
+];
+const CHAR = { len: "long", head: HEAD, body: BODY, legs: LEGS }; // the rider being drawn; setRider() fills in the side and back views
+const ARMS = {
+  down: [[3, 9, 0], [3, 10, 0], [3, 11, 0], [3, 12, 1]],
+  out:  [[3, 9, 0], [2, 10, 0], [1, 10, 0], [0, 10, 0], [-1, 10, 1]],
+  up:   [[3, 9, 0], [2, 8, 0], [1, 7, 0], [0, 6, 1], [-1, 5, 1]],
+  high: [[3, 9, 0], [2, 8, 0], [1, 7, 0], [0, 6, 1], [0, 5, 1]],
+  hip:  [[3, 9, 0], [2, 10, 0], [2, 11, 0], [3, 12, 1]],
+};
+// o: bob, blink, L, R (screen left / right arm), pal, sleeve, head, body, legs, hat(g,x,y), lift (whole body offset)
+function me(g, x, y, o = {}) {
+  const P = o.pal ? Object.assign({}, PAL, o.pal) : PAL;
+  const lift = o.lift || 0, yy = y + (o.bob || 0) + lift;
+  if (o.legs !== null) g.spr(o.legs || CHAR.legs, x, y + 15 + lift, P);
+  g.spr(o.body || CHAR.body, x, yy + 9, P);
+  g.spr(o.head || CHAR.head, x, yy, P); // o.head: the back of the head, drawn instead of the face
+  if (o.blink && !o.head) { g.px(x + 4, yy + 5, P.s); g.px(x + 8, yy + 5, P.s); }
+  if (o.hat) o.hat(g, x, yy);
+  const sleeve = P[o.sleeve || "j"];
+  for (const [side, pose] of [[0, o.L || "down"], [1, o.R || "down"]]) {
+    for (const [ax, ay, hand] of ARMS[pose]) g.px(x + (side ? 12 - ax : ax), yy + ay, hand ? P.s : sleeve);
+  }
+  return yy;
+}
+const bobOf = (t) => (t % 1500 < 380 ? 1 : 0);
+const blinkOf = (t) => t % 3900 < 150;
+const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/* ---------- props ---------- */
+const ROCKET = [
+  "...r...",
+  "..rrr..",
+  "..rrr..",
+  ".wwwww.",
+  ".wwwww.",
+  ".wuuuw.",
+  ".wuuuw.",
+  ".wwwww.",
+  ".rrrrr.",
+  ".wwwww.",
+  "rwwwwwr",
+  "rwwwwwr",
+  "rrGGGrr",
+  "r.....r",
+];
+const CLIP = [".GGG.", "aaaaa", "awwwa", "aGGGa", "awwwa", "aGGwa", "awwwa", "aaaaa"];
+const PENCIL = ["pp", "pp", "GG", "yy", "yy", "yy", "yy", "yy", "yy", "yy", "yy", "aa", "ak"];
+const PAGE = [
+  "wwwwwwwg.",
+  "wwwwwwwwg",
+  "wkkkkkkww",
+  "wwwwwwwww",
+  "wgggggggw",
+  "wwwwwwwww",
+  "wggggggww",
+  "wwwwwwwww",
+  "wgggggggw",
+  "wwwwwwwww",
+  "wggggwwww",
+  "wwwwwwwww",
+  "wwwwwwwww",
+];
+const MEGA = ["w....", "wtt..", "wtttt", "wtt..", "w...."];
+const POSTERS = [
+  ["uuuuuuu", "uuuyyuu", "uuuyyuu", "uuuuuuu", "nuuuunn", "nnunnnn", "nnnnnnn"],
+  ["tttwwtt", "ttwwttt", "twwtttw", "wwtttww", "wtttwwt", "tttwwtt", "ttwwttt"],
+  ["yyyyyyy", "yyoooyy", "yoooooy", "yoooooy", "yyoooyy", "yyyyyyy", "ykkkkky"],
+];
+const TIPS = ["u", "t", "o"];
+const CONSOLE = ["wwwwwwwww", "wkwNNNwrw", "wwwwwwwww"];
+const NOTE = [".kk", ".k.", "kk."];
+const BALL = [
+  "...ppppp...",
+  ".ppppppppp.",
+  "ppwwppppppp",
+  "pwppppppppP",
+  "ppppppppppP",
+  "ppppppppppP",
+  "ppppppppppP",
+  "pppppppppPP",
+  ".pppppppPP.",
+  "...PPPPP...",
+];
+const FROG = [".uu.uu.", "ukuuuku", "uuuuuuu", "uVVVVVu", ".uu.uu."];
+const ROCK = ["..GGGGG..", ".GGgGGGG.", "GGGGGGGGG"];
+const LENS = [".kk.", "keek", "keek", ".kk."];
+const ENV = ["gwwwwwg", "wgwwwgw", "wwgrgww", "wwwwwww", "ggggggg"];
+const HEART = [".r.r.", "rrrrr", ".rrr.", "..r.."];
+const BIGHEART = [".rr.rr.", "rrrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."];
+const COIN = [[".yy.", "ywwy", "ywyy", ".yy."], [".yy.", ".yy.", ".yy.", ".yy."], [".y..", ".y..", ".y..", ".y.."], [".yy.", ".yy.", ".yy.", ".yy."]];
+const PHONE = ["kkk", "kwk", "kwk", "kwk", "kkk"];
+const BOX = ["www", "wow", "GGG"];
+const LAND = [
+  "",
+  "....nn...........nnn",
+  "...nnnn.........nnnnn",
+  "..nnnnnn.......nnnnnn",
+  "..nnnnn.........nnnn...n",
+  "...nnn...........nnn..nn",
+  "....nn....nn......n...nnn",
+  "....nnn...nnn.........nn",
+  "....nn...nnnn..........n",
+  ".....n...nnn....nn",
+  ".........nn....nnnn",
+  "................nn",
+  "",
+].map((r) => r.padEnd(26, "."));
+const GLOBE_X0 = [4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4];
+const ROUND = { 11: [3, 2, 1, 0, 0, 0, 0, 0, 1, 2, 3], 7: [2, 1, 0, 0, 0, 1, 2], 5: [1, 0, 0, 0, 1] };
+
+// WindBorne balloon: clear film with a firm edge, so it reads on a pale sky
+function balloon(g, x, y, d) {
+  ROUND[d].forEach((x0, j) => {
+    const w = d - 2 * x0;
+    const edge = d === 5 ? "#86b3cf" : "c";
+    g.alpha(d === 5 ? 1 : .86, () => g.rect(x + x0, y + j, w, 1, d === 5 ? "#ffffff" : "w"));
+    if (j === 0 || j === d - 1) g.rect(x + x0, y + j, w, 1, edge); else { g.px(x + x0, y + j, edge); g.px(x + x0 + w - 1, y + j, edge); }
+  });
+  if (d === 11) { g.px(x + 3, y + 2, "#ffffff"); g.px(x + 2, y + 3, "#ffffff"); g.px(x + 2, y + 4, "#ffffff"); }
+  if (d === 7) g.px(x + 2, y + 2, "#ffffff");
+  g.px(x + (d >> 1), y + d, "c");
+}
+function phones(g, x, y, cup) { // over-ear band that hugs the hair
+  g.rect(x + 4, y - 1, 5, 1, "k"); g.px(x + 2, y, "k"); g.px(x + 3, y, "k"); g.px(x + 9, y, "k"); g.px(x + 10, y, "k");
+  g.px(x + 1, y + 1, "k"); g.px(x + 11, y + 1, "k"); g.rect(x, y + 2, 1, 2, "k"); g.rect(x + 12, y + 2, 1, 2, "k");
+  g.rect(x - 1, y + 4, 2, 3, cup); g.rect(x + 12, y + 4, 2, 3, cup);
+}
+function flower(g, x, stage, tall, lean = 0) { // stands on the ground row
+  if (stage <= 0) return;
+  const h = stage === 1 ? 1 : stage === 2 ? tall - 1 : tall;
+  for (let j = 0; j < h; j++) g.px(x, GY - j, "n");
+  if (stage >= 2 && tall > 3) g.px(x + 1, GY - 1, "N");
+  const top = GY - h;
+  if (stage === 2) g.px(x, top, "o");
+  if (stage >= 3) { const fx = x + lean; g.rect(fx - 1, top - 1, 3, 1, "o"); g.px(fx, top - 2, "o"); g.px(fx, top, "o"); g.px(fx, top - 1, "y"); }
+}
+
+
+/* ---------- Claude ---------- */
+// Poses and moves follow Claude Code's own mascot animations (eyes open / left / right / closed / wink, arms down / up / one-up,
+// feet both / left / right, the 360° turn, and its skip, waddle, peek, tap, spin, coin-hop, drop, sneeze, boop sequences), redrawn at this page's pixel size.
+const SPIN = [
+  [".....", ".....", "..C..", ".....", "....."],
+  [".....", "..C..", ".CCC.", "..C..", "....."],
+  ["..C..", "..C..", "CCCCC", "..C..", "..C.."],
+  ["..C..", ".CCC.", "CCCCC", ".CCC.", "..C.."],
+  ["C.C.C", ".CCC.", "CCCCC", ".CCC.", "C.C.C"],
+];
+const SPARK = ["...C...", ".C.C.C.", "..CCC..", "CCCCCCC", "..CCC..", ".C.C.C.", "...C..."];
+const spinOf = (n) => SPIN[[0, 1, 2, 3, 4, 3, 2, 1][n % 8]];
+const CY = GY - 10; // Claude's top row when standing on the ground
+// x, y: top-left of the 17 × 9 body; legs reach y + 10.
+// o: eyes, arms ("up" | "one-up") or aL / aR (rows of lift), feet ("left" | "right" stays down), legs [four lifts], crouch (1 dip | 2 squat), air, turn (degrees)
+function claude(g, x, y, o = {}) {
+  const c = o.crouch || 0, top = y + c;
+  if (o.turn != null && o.turn % 360) return turned(g, x, top, o);
+  const lift = o.legs || (o.feet === "left" ? [0, 0, 1, 1] : o.feet === "right" ? [1, 1, 0, 0] : [0, 0, 0, 0]);
+  if (c < 2) [0, 3, 12, 15].forEach((lx, i) => g.rect(x + lx, y + 9 + c, 2, (o.air ? 3 : 2) - c - lift[i], "C"));
+  g.rect(x, top, 17, 9, "C");
+  const up = o.arms === "up" ? [3, 3] : o.arms === "one-up" ? [0, 3] : [o.aL || 0, o.aR || 0];
+  g.rect(x - 2, top + 5 - up[0], 2, 2, "C"); g.rect(x + 17, top + 5 - up[1], 2, 2, "C");
+  const e = o.eyes || "open", dx = e === "left" ? -1 : e === "right" ? 1 : 0, dy = e === "up" ? -1 : 0;
+  [3, 12].forEach((ex, i) => { if (e === "closed" || (e === "wink" && i)) g.rect(x + ex, top + 5, 2, 1, "k"); else g.rect(x + ex + dx, top + 3 + dy, 2, 3, "k"); });
+}
+function turned(g, x, y, o) { // the body is a box 17 wide and 7 deep, seen from o.turn degrees
+  const th = o.turn * Math.PI / 180, c = Math.cos(th), s = Math.sin(th), ac = Math.abs(c);
+  const w = clamp(Math.round(17 * ac + 7 * Math.abs(s)), 7, 18), x0 = x + Math.round((17 - w) / 2), lw = w < 11 ? 1 : 2;
+  (w < 9 ? [0, w - lw] : [0, lw + 1, w - 2 * lw - 1, w - lw]).forEach((lx) => g.rect(x0 + lx, y + 9, lw, o.air ? 3 : 2, "C"));
+  g.rect(x0, y, w, 9, "C");
+  if (ac > .8) { const lead = (s > 0) === (c > 0); if (ac > .95 || lead) g.rect(x0 - 2, y + 5, 2, 2, "C"); if (ac > .95 || !lead) g.rect(x0 + w, y + 5, 2, 2, "C"); }
+  if (c > .2) { const fx = s > 0 ? x0 + w - 17 * c : x0, ew = c > .75 ? 2 : 1; [3.4, 12.4].forEach((ex) => g.rect(Math.round(fx + ex * c), y + 3, ew, 3, "k")); }
+}
+const SIT = ["....BB.BB...."], KICK = [SIT, ["....BB.BB....", "....BB......."], SIT, ["....BB.BB....", ".......BB...."]];
+// me sitting on Claude's head, shoes poking out under the skirt; bx, by: Claude's body top-left
+function rider(g, bx, by, t, o = {}) {
+  return me(g, bx + 2, by - 15, Object.assign({ legs: o.still ? SIT : KICK[(t / 420 | 0) % 4], blink: blinkOf(t) }, o.back ? { head: CHAR.headB, body: CHAR.bodyB } : null, o));
+}
+const blinkC = (t) => (t + 1700) % 4300 < 150;
+const DAWN = "#e09a85", MEADOW = "#a9b36a", SKY = "#a9d6ee";
+function minipage(g, sx, sy, rows) { // this page, 15 × 11
+  for (let j = 0; j < rows; j++) {
+    g.rect(sx, sy + j, 15, 1, j < 3 ? DAWN : j < 6 ? MEADOW : j < 9 ? SKY : "k");
+    if (j < 9 && j % 2 === 0) g.px(sx + 2, sy + j, "rgba(29,42,58,.5)");
+    if (j % 3 === 1 && j < 9) { const flip = j === 4; g.px(sx + (flip ? 11 : 5), sy + j, "r"); g.rect(sx + (flip ? 5 : 7), sy + j, 5, 1, "w"); }
+    if (j === 9) g.px(sx + 10, sy + j, "y"); if (j === 10) g.px(sx + 4, sy + j, "w");
+  }
+}
+
+/* ---------- moves: lists of frames, FT ms each ---------- */
+// frame: eyes, arms, feet, plus x (4 px steps), up (px off the ground), off (squat), air, turn, poof (dust), float (me off the seat), me (my arms)
+const FT = 70;
+const P = (eyes = "open", arms = "down", feet = "both") => ({ eyes, arms, feet });
+const POSE = { default: P(), "arms-up": P("open", "up"), "look-left": P("left"), "look-right": P("right") };
+const fr = (pose, n = 1, extra) => Array.from({ length: n }, () => Object.assign({}, POSE[pose] || pose, extra));
+const crouch = () => [...fr("default", 1, { off: 1, poof: 1 }), ...fr("default", 1, { off: 1, poof: 2 })];
+const hop = (h = 6) => [h - 2, h, h - 3].flatMap((up) => fr("arms-up", 1, { up, air: 1 }));
+const blink = () => [...fr(P("closed")), ...fr("default")];
+const wave = (n) => Array.from({ length: n }, () => [...fr(P("open", "one-up"), 2), ...fr("default", 2)]).flat();
+const skipTo = (a, b) => [...fr("default", 1, { off: 1, poof: 1, x: a }), ...fr("arms-up", 1, { up: 4, air: 1, x: (a + b) / 2 }), ...fr("arms-up", 1, { up: 4, air: 1, x: b }), ...fr("default", 1, { x: b })];
+const wad = (a, b, eyes, n = Math.round(Math.abs(b - a))) => Array.from({ length: n }, (_, i) => fr(P(eyes, "down", i % 2 ? "right" : "left"), 2, { x: a + (b - a) * (i + 1) / n, up: (i + 1) % 2 })).flat();
+const taps = (n, arms) => Array.from({ length: n }, (_, i) => fr(P("open", "down", i % 2 ? "right" : "left"), 2, { x: i % 2 ? .25 : -.25, aL: arms && !(i % 2) ? 3 : 0, aR: arms && i % 2 ? 3 : 0 })).flat();
+const TURN = [12, 30, 55, 75, 90, 105, 125, 150, 180, 180, 210, 235, 255, 270, 285, 305, 330, 348];
+const turn = (list) => list.flatMap((t) => fr("default", 1, { turn: t }));
+const coin = () => [...fr("default", 2, { off: 1, poof: 1 }), ...fr("arms-up", 1, { up: 5, air: 1 }),
+  ...[55, 90, 125, 180, 235, 270, 305].flatMap((t, i) => fr("default", 1, { turn: t, air: 1, up: [8, 10, 11, 11, 11, 10, 8][i] })), ...fr("arms-up", 1, { up: 5, air: 1 }), ...crouch()];
+const MOVES = {
+  skip: [...skipTo(0, 3), ...skipTo(3, 6), ...skipTo(6, 9.5), ...fr("default", 4, { x: 12 }), ...skipTo(-9.5, -6), ...skipTo(-6, -3), ...skipTo(-3, 0), ...crouch(), ...fr("default", 2), ...blink()],
+  waddle: [...fr("look-right", 3), ...wad(0, 10, "right"), ...fr("default", 3, { x: 12 }), ...wad(-9.5, -5.5, "right"), ...fr("look-right", 6, { x: -5.5 }), ...fr("look-right", 4, { x: -9.5 }),
+    ...fr("look-right", 4, { x: -5 }), ...wad(-5, 0, "right"), ...fr("arms-up", 3, { up: 2, air: 1 }), ...crouch(), ...fr("default", 2), ...blink()],
+  dance: [...taps(4), ...fr(P("open", "down", "left")), ...fr(P("open", "down", "right")), ...fr("arms-up", 3, { up: 2, air: 1 }), ...fr("look-left", 2), ...fr("look-right", 2), ...fr("look-left", 2),
+    ...fr("arms-up", 3, { up: 2, air: 1 }), ...fr("default"), ...taps(8, true), ...crouch(), ...hop(), ...fr("default", 2), ...blink()],
+  twirl: [...fr("look-right", 3), ...turn(TURN), ...fr("default", 2), ...fr("look-left", 3), ...turn(TURN.map((t) => 360 - t)), ...fr("arms-up", 3, { up: 2, air: 1 }), ...fr("default", 2), ...blink()],
+  coin: [...coin(), ...fr("default", 3), ...coin(), ...fr("default", 2), ...blink()],
+  jump: [...crouch(), ...hop(), ...fr("default"), ...crouch(), ...hop(8), ...fr("default", 3, { off: 1 }), ...fr("default", 2), ...wave(3), ...blink()],
+  drop: [...crouch(), ...[7, 18, 32, 50].flatMap((up) => fr("arms-up", 1, { up, air: 1 })), ...fr("default", 5, { up: 80 }), ...[44, 30, 18, 8, 2].flatMap((up) => fr("arms-up", 1, { up, air: 1 })),
+    ...fr("default", 1, { off: 1, poof: 1, float: 2 }), ...fr("default", 1, { off: 1, poof: 2, float: 1 }), ...fr("default", 3), ...blink()],
+  sneeze: [...fr("look-left", 2), ...fr("look-right", 2), ...[0, 1, 1, 2, 2].flatMap((up) => fr(P("closed", "up"), 1, { up, me: { L: "out", R: "out" } })),
+    ...fr(P("closed"), 1, { off: 1, poof: 1, float: 4, puff: 1 }), ...fr(P("closed"), 1, { off: 1, poof: 2, float: 7, puff: 2 }), ...fr(P("closed"), 1, { float: 7, puff: 3 }), ...fr(P("closed"), 1, { float: 4 }),
+    ...fr(P("closed"), 1, { float: 1 }), ...fr("default", 2), ...blink(), ...fr(P("up"), 6), ...fr("default", 2)],
+  boop: [...fr("default", 1, { float: 2, me: { L: "up", R: "up" } }), ...fr("default", 1, { float: 3, me: { L: "up", R: "up" } }), ...fr(P("closed"), 1, { off: 1, poof: 1 }), ...fr(P("closed"), 2, { off: 1, poof: 2 }),
+    ...fr(P("up"), 5), ...fr("default", 2), ...blink(), ...Array.from({ length: 7 }, (_, i) => fr(P("wink"), 1, { heart: i + 1 })).flat(), ...fr("default", 2), ...wave(2)],
+};
+function idleFrame(t) {
+  const u = t % 5600, k = (u - 800) / 110 | 0;
+  if (u >= 800 && u < 1680) return Object.assign(P(), { legs: [0, 1, 2, 3].map((i) => (i === k % 4 ? 1 : 0)) }); // drum the legs
+  return u > 3200 && u < 3550 ? POSE["look-right"] : u >= 3550 && u < 3900 ? POSE["look-left"] : blinkC(t) ? P("closed") : POSE.default;
+}
+// Claude and me together for one frame
+function duo(g, bx0, f, t, o = {}) {
+  const x = bx0 + Math.round((f.x || 0) * 4), up = f.up || 0, cy = CY - up;
+  if (f.poof) [x - 3 - f.poof * 2, x + 19 + f.poof * 2].forEach((px, i) => { g.px(px, GY, "w"); if (f.poof > 1) g.px(px + (i ? 2 : -2), GY - 1, "w"); });
+  if (f.puff) [[-4, 3], [-6, 1], [-5, 6], [20, 3], [22, 1], [21, 6]].forEach(([dx, dy], i) => g.px(x + dx + (i < 3 ? -1 : 1) * f.puff * 2, cy + dy + (i % 3 === 2 ? f.puff : -f.puff), "w"));
+  if (up < 40) g.shadow(x + 8, up > 12 ? 9 : up > 5 ? 13 : up ? 15 : 19);
+  claude(g, x, cy, { eyes: f.eyes, arms: f.arms, aL: f.aL, aR: f.aR, feet: f.feet, legs: f.legs, crouch: f.off ? 2 : 0, air: f.air, turn: f.turn });
+  let L = "down", R = "down";
+  if (f.arms === "up" || f.float > 2) L = R = "high"; else if (f.arms === "one-up") R = waving(t); else if (f.off) L = R = "out";
+  else if (f.aL || (!f.aR && f.feet === "left")) { L = "high"; R = "out"; } else if (f.aR || f.feet === "right") { L = "out"; R = "high"; }
+  rider(g, x, cy + (f.off ? 2 : 0) - (f.float || 0), t, Object.assign({ L, R, back: f.turn != null && Math.cos(f.turn * Math.PI / 180) < 0 }, f.me, o));
+  if (f.heart) g.spr(HEART, x + 21, cy - 2 - f.heart);
+}
+// a scene that idles, then plays a move on tap
+function take(frames, o = {}) {
+  return { dur: frames.length * FT, pad: o.pad, draw(g, t, a) {
+    if (a < 0) duo(g, 13, idleFrame(t), t, { bob: bobOf(t), R: t % 5600 > 4100 ? waving(t) : "down" });
+    else duo(g, 13, frames[Math.min(frames.length - 1, a / FT | 0)], t, { still: true });
+    o.over && o.over(g, t, a);
+  } };
+}
+
+/* ---------- from the side ---------- */
+const HEADS = [
+  "....hhhhh....",
+  "..hhhhhhhhh..",
+  ".hhhhhhhhhhh.",
+  ".hhhhhhhhsss.",
+  ".hhhhhhsssss.",
+  ".hhhhhhsssis.",
+  ".hhhhhhsssis.",
+  "hhhhhhhssSss.",
+  "hhhhhhhhsss..",
+];
+const BODYS = [
+  ".hhhhrrrb....",
+  "hhhhhrrrb....",
+  ".hhh.rrrb....",
+  ".....rrrb....",
+  "....bbbbbb...",
+  "...bbbbbbbb..",
+];
+const HEADS_SHORT = [
+  "....h.h.hh...",
+  "...hhhhhhhh..",
+  "..hhhhhhhhhh.",
+  "..hhhhhhssss.",
+  "..hhhhhsssss.",
+  "..hhhhssssis.",
+  "...hhsssssis.",
+  "....hssssSss.",
+  "......sssss..",
+];
+const PLAINS = [".....rrrb....", ".....rrrb....", ".....rrrb....", ".....rrrb....", "....bbbbbb...", "...bbbbbbbb.."];
+const LEGSS = ["......ss.....", "......BB.....", "......BBB...."];
+const STYLES = {
+  short: { head: HEAD_SHORT, body: PLAIN, headS: HEADS_SHORT, bodyS: PLAINS, headB: HEADB_SHORT },
+  bob: { head: HEAD, body: PLAIN, headS: HEADS, bodyS: PLAINS },
+  long: { head: HEAD, body: BODY, headS: HEADS, bodyS: BODYS },
+};
+const HAIRS = [["Black", "#2a2228"], ["Brown", "#5b3a30"], ["Chestnut", "#8a4a2c"], ["Copper", "#c4622a"], ["Blue", "#4a78c8"], ["Pink", "#e88fb0"], ["Blonde", "#e3b659"], ["Silver", "#c3c6cf"]];
+const SKINS = byDark([["Porcelain", "#fde3d0", "#f2a99b", "#1d2a3a"], ["Light", "#f3c8a6", "#e49a86", "#1d2a3a"], ["Tan", "#dba677", "#c9805f", "#1d2a3a"],
+  ["Brown", "#b67a50", "#a05a40", "#1b1418"], ["Deep", "#8c5636", "#75432c", "#140d0c"], ["Dark", "#65402c", "#523122", "#0e0908"]]);
+// clothes: top pixels become "j" and the bottom two rows "q", so each takes its own color. A shirt closes the jacket's dark front line; pants and shorts redraw the bottom rows and the legs
+const wear = (rows, shirt) => rows.map((row, j) => (j < 4 ? row.replace(shirt ? /[rb]/g : /r/g, "j") : row.replace(/b/g, "q")));
+const fit = (rows, hips) => rows.map((row, j) => (j < 4 ? row : [...row].map((ch, i) => (hips[j - 4][i] !== "." ? hips[j - 4][i] : ch === "h" ? "h" : ".")).join("")));
+const HIPS = ["....qqqqq....", "....qqqqq...."], HIPSS = [".....qqqq....", ".....qqqqq..."];
+const BOTTOMS = {
+  skirt: { legs: LEGS, legsS: LEGSS },
+  pants: { hips: HIPS, hipsS: HIPSS, legs: ["....qq.qq....", "....qq.qq....", "....BB.BB...."], legsS: ["......qq.....", "......qq.....", "......BBB...."] },
+  shorts: { hips: HIPS, hipsS: HIPSS, legs: LEGS, legsS: LEGSS },
+};
+// Clothes palette: tops carry the color, bottoms stay neutral, so every top goes with every bottom.
+// Each is also kept clear of Claude's orange, the skin tones and the hair colors (rose is dustier than pink hair, gold deeper than blonde, khaki greyer than tan skin).
+const TOPS = byDark([["Black", "#26232c"], ["Navy", "#31406e"], ["Red", "#cf4b35"], ["Teal", "#3a9a90"], ["Rose", "#d9839b"], ["Gold", "#dfa32e"], ["Cream", "#f6efe2"]]);
+const BOTS = byDark([["Charcoal", "#2e2c3a"], ["Denim", "#5273ad"], ["Olive", "#66703d"], ["Slate", "#5f6577"], ["Khaki", "#c7ac7d"], ["Cream", "#f6efe2"]]);
+const MEILAN = { len: "long", hair: at(HAIRS, "Brown"), skin: at(SKINS, "Light"), style: "jacket", top: at(TOPS, "Red"), bottom: "skirt", bot: at(BOTS, "Charcoal") };
+function setRider(r) { // r: { len, hair, skin, style, top, bottom, bot }
+  const st = STYLES[r.len], bt = BOTTOMS[r.bottom], shirt = r.style === "shirt", body = bt.hips ? fit(wear(st.body, shirt), bt.hips) : wear(st.body, shirt);
+  Object.assign(CHAR, { len: r.len, head: st.head, headS: st.headS, body, bodyS: bt.hips ? fit(wear(st.bodyS, shirt), bt.hipsS) : wear(st.bodyS, shirt), legs: bt.legs, legsS: bt.legsS,
+    headB: st.headB || st.head.map((row) => row.replace(/[sSi]/g, "h")), bodyB: body.map((row, j) => (j < 4 ? row.replace("b", "j") : row)) });
+  PAL.h = HAIRS[r.hair][1]; [, PAL.s, PAL.S, PAL.i] = SKINS[r.skin]; PAL.j = TOPS[r.top][1]; PAL.q = BOTS[r.bot][1];
+}
+setRider(MEILAN);
+const ARMSS = { rein: [[8, 2, 0], [9, 3, 0], [10, 3, 1]], point: [[8, 1, 0], [9, 1, 0], [10, 1, 0], [11, 1, 1]], up: [[8, 0, 0], [9, -1, 0], [10, -2, 1]], high: [[8, 0, 0], [8, -1, 0], [9, -2, 0], [9, -3, 1]] };
+const cheering = (t) => ((t / 220 | 0) % 2 ? "up" : "high");
+function mirror(g, cx, fn) { g.ctx.save(); g.ctx.translate(2 * cx + 1, 0); g.ctx.scale(-1, 1); fn(); g.ctx.restore(); } // flips around pixel column cx
+// me in profile, facing right, astride: x, y top-left of the head. o: arm, blink, bob, hair (1 | 2 streams back)
+function meSide(g, x, y, o = {}) {
+  const yy = y + (o.bob || 0);
+  g.spr(CHAR.legsS, x, y + 15); g.spr(CHAR.bodyS, x, yy + 9); g.spr(CHAR.headS, x, yy);
+  if (o.blink) { g.px(x + 10, yy + 5, "s"); g.px(x + 10, yy + 6, "s"); }
+  if (o.hair && CHAR.len !== "short") { g.px(x - 1, yy + 8 + o.hair, "h"); g.px(x - 2, yy + 9 + o.hair, "h"); g.px(x - 1, yy + 6, "h"); }
+  for (const [ax, ay, hand] of ARMSS[o.arm || "rein"]) g.px(x + ax, yy + 9 + ay, hand ? "s" : "j");
+  return yy;
+}
+// Claude turned side-on, facing right: one eye mid-body, the other at the leading edge. x, y: top-left of the 17 × 9 body.
+// o: step (0-3 walk), gallop (1 reach | 2 gather), lean (feet trail), squat, eyes, arm (true: front arm, armUp rows), low (true: second arm down at the keys, lowUp rows)
+function claudeSide(g, x, y, o = {}) {
+  const top = y + (o.squat ? 1 : 0);
+  [1, 5, 10, 14].forEach((lx, i) => { let sh = 0, lifted = !!o.squat;
+    if (o.gallop === 1) sh = i < 2 ? -2 : 2; else if (o.gallop === 2) sh = i < 2 ? 1 : -1;
+    else if (o.lean) sh = -1; else if (o.step != null) { const p = (o.step + (i % 2 ? 2 : 0)) % 4; sh = p === 0 ? 1 : p === 2 ? -1 : 0; lifted = p === 3; }
+    g.rect(x + lx, y + 9, 2, 1, "C"); if (!lifted) g.rect(x + lx + sh, y + 10, 2, 1, "C"); });
+  g.rect(x, top, 17, 9, "C");
+  if (o.arm) g.rect(x + 17, top + 4 - (o.armUp || 0), 2, 2, "C");
+  if (o.low) g.rect(x + 16, top + 7 - (o.lowUp || 0), 4, 2, "C");
+  [8, 15].forEach((ex) => { if (o.eyes === "closed") g.rect(x + ex, top + 5, 2, 1, "k"); else g.rect(x + ex, top + 3 - (o.eyes === "up" ? 1 : 0), 2, 3, "k"); });
+}
+function sideDuo(g, x, up, t, c = {}, m = {}) { // both in profile, facing right
+  g.shadow(x + 8, up > 1 ? 15 : 19);
+  claudeSide(g, x, CY - up, c);
+  return meSide(g, x - 2, CY - up - 15 + (c.squat ? 1 : 0), Object.assign({ blink: blinkOf(t) }, m));
+}
+function scrollOf(st, t, speed) { if (st.t0 == null || t < st.t0 || t - st.t0 > 500) st.t0 = t; st.s = (st.s || 0) + (t - st.t0) * speed / 1000; st.t0 = t; return st.s; }
+const specks = (g, scroll) => [3, 14, 22, 37, 45].forEach((s, i) => g.rect(Math.round(((s - scroll) % 52 + 52) % 52) - 4, GY + 2 + (i % 2), i % 3 ? 2 : 1, 1, "rgba(255,255,255,.55)")); // the ground going by
+const BUG = [[".k.k.", "kkkkk", "k.k.k"], [".k.k.", "kkkkk", ".k.k."]];
+function codeWindow(g, sx, sy, t, a, st) { // a window that fills with code, then turns into this page
+  const LINES = [[1, 1, 6, "C"], [3, 1, 9, "w"], [5, 3, 7, "T"], [7, 3, 5, "y"], [9, 1, 8, "p"]], rows = a < 0 ? (st.built ? 11 : 0) : a < 1950 ? 0 : clamp((a - 1950) / 100 | 0, 0, 11);
+  g.rect(sx - 1, sy - 1, 17, 13, "k"); g.rect(sx, sy, 15, 11, "B");
+  if (rows < 11) LINES.forEach(([row, ind, len, c], i) => {
+    const n = a < 0 ? (i ? 0 : len) : i ? clamp((a - 150 - (i - 1) * 320) / 35 | 0, 0, len) : len;
+    if (n) g.rect(sx + ind, sy + row, n, 1, c);
+    const next = a < 0 ? i === 1 : n < len && (i === 1 || a >= 150 + (i - 1) * 320) && a < 150 + i * 320;
+    if (next && (a >= 0 || t % 900 < 500)) g.px(sx + ind + n, sy + row, "w");
+  });
+  if (a >= 1750 && a < 1950) g.rect(sx, sy, 15, 11, "w");
+  minipage(g, sx, sy, rows);
+  if (a >= 3050) { const q = (a / 130 | 0) % 2; g.px(sx - 3, sy + 1 + q, "y"); g.px(sx + 17, sy + 4 - q, "y"); g.px(sx + 16 + q, sy - 3, "w"); g.px(sx - 3 + q, sy + 9, "w"); }
+}
+
+/* ---------- scenes: draw(g, t, a, st) with t = clock ms, a = ms since tap or -1 ---------- */
+const waving = (t) => ((t / 220 | 0) % 2 ? "up" : "high");
+const SCENES = {
+  rider: { dur: 1100, auto: false, // the creator's preview: front, side, back
+    draw(g, t, a) {
+      let lift = 0, L = "down", R = t % 5200 < 1500 ? waving(t) : "down"; const bob = a < 0 ? bobOf(t) : 0;
+      if (a >= 0) { lift = -Math.round(Math.sin(Math.PI * clamp(a / 1100 * 1.15, 0, 1)) * 4); L = R = lift < -1 ? "high" : "up"; }
+      [8, 22, 36].forEach((cx) => g.shadow(cx, lift < -2 ? 5 : 9, 22));
+      me(g, 2, 4, { bob, blink: blinkOf(t), L, R, lift });
+      meSide(g, 16, 4 + lift, { bob, blink: blinkOf(t), arm: lift < -1 ? "high" : "rein" });
+      me(g, 30, 4, { bob, lift, head: CHAR.headB, body: CHAR.bodyB, L: lift < -1 ? "high" : "down", R: lift < -1 ? "high" : "down" });
+    } },
+  skip: take(MOVES.skip), waddle: take(MOVES.waddle), twirl: take(MOVES.twirl), coin: take(MOVES.coin, { pad: 10 }), jump: take(MOVES.jump, { pad: 6 }),
+  drop: take(MOVES.drop), sneeze: take(MOVES.sneeze, { pad: 6 }), boop: take(MOVES.boop),
+  dance: take(MOVES.dance, { over(g, t, a) { if (a < 0) return; const n1 = (a % 1250) / 1250, n2 = ((a + 625) % 1250) / 1250; // notes drift up
+    g.spr(NOTE, 37 + (n1 > .5 ? 1 : 0), 13 - Math.round(n1 * 10), { k: PAL.w }); g.spr(NOTE, 3 - (n2 > .5 ? 1 : 0), 15 - Math.round(n2 * 10), { k: PAL.w }); } }),
+
+  type: { dur: 4000, pad: 4,
+    done(st) { st.built = true; },
+    draw(g, t, a, st) {
+      const bx = 4, sx = 27, sy = 5, typing = a >= 0 && a < 1750, cheer = a >= 3050, k = typing ? (a / 90 | 0) : (t / 520 | 0);
+      let up = 0, crouched = 0, f;
+      if (cheer) { const i = (a - 3050) / FT | 0, seq = [...crouch(), ...hop(), ...fr("default", 1), ...wave(2)]; f = seq[Math.min(seq.length - 1, i)]; up = f.up || 0; crouched = f.off ? 2 : 0; }
+      else f = { eyes: a >= 1750 ? "right" : typing ? ((a / 420 | 0) % 2 ? "right" : "left") : blinkC(t) ? "closed" : "open", aL: k % 2 ? -1 : 1, aR: k % 2 ? 1 : -1, legs: typing ? [k % 4 === 0, 0, 0, k % 4 === 2].map(Number) : null };
+      codeWindow(g, sx, sy, t, a, st);
+      if (f.poof) [bx - 3 - f.poof * 2, bx + 19 + f.poof * 2].forEach((px) => g.px(px, GY, "w"));
+      g.shadow(bx + 8, up ? 15 : 19);
+      claude(g, bx, CY - up, { eyes: f.eyes, arms: f.arms, aL: f.aL, aR: f.aR, legs: f.legs, crouch: crouched, air: f.air });
+      rider(g, bx, CY - up + crouched, t, { still: a >= 0, R: cheer ? (f.arms ? "high" : waving(t)) : "out", L: cheer && f.arms ? "high" : "down", bob: a < 0 ? bobOf(t) : 0 });
+      g.rect(bx + 3, GY - 5, 11, 5, "k"); g.rect(bx + 4, GY - 6, 9, 1, "k"); g.px(bx + 8, GY - 3, "C"); g.rect(bx + 1, GY, 15, 1, "G"); // laptop, lid toward us
+    } },
+
+  think: { dur: 3400, pad: 5,
+    draw(g, t, a) {
+      const bx = 10, sx = 32, sy = 3; let f = idleFrame(t), up = 0, crouched = 0, L = "down", R = "up", pop = false;
+      if (a >= 0 && a < 2000) { const k = a / 100 | 0; f = { eyes: ["up", "up", "left", "up", "right"][(a / 400 | 0) % 5], aR: 3 - (k % 4 === 0), legs: [0, 1, 2, 3].map((i) => (i === k % 4 ? 1 : 0)) }; }
+      else if (a >= 2000) { pop = true; const seq = [...crouch(), ...hop(7), ...fr("default", 2), ...wave(3)]; f = seq[Math.min(seq.length - 1, (a - 2000) / FT | 0)]; up = f.up || 0; crouched = f.off ? 2 : 0; if (f.arms === "up") L = R = "high"; }
+      if (f.poof) [bx - 3 - f.poof * 2, bx + 19 + f.poof * 2].forEach((px) => g.px(px, GY, "w"));
+      g.shadow(bx + 8, up ? 15 : 19);
+      claude(g, bx, CY - up, { eyes: f.eyes, arms: f.arms, aL: f.aL, aR: f.aR, legs: f.legs, crouch: crouched, air: f.air });
+      rider(g, bx, CY - up + crouched, t, { still: a >= 0, L, R, bob: a < 0 ? bobOf(t) : 0 });
+      if (pop) { // the idea
+        g.spr(SPARK, sx - 1, sy - 1);
+        const q = (a / 130 | 0) % 2; g.px(sx - 3 + q, sy - 2, "w"); g.px(sx + 7 - q, sy - 1 + q, "y"); g.px(sx - 2, sy + 6 - q, "y"); g.px(sx + 7, sy + 6, "w");
+      } else if (a >= 0) { g.spr(spinOf(a / 90 | 0), sx, sy); for (let i = 0; i <= (a / 280 | 0) % 4 - 1; i++) g.px(sx + i * 2, sy + 8, "w"); }
+      else g.spr(spinOf(t / 420 | 0), sx, sy);
+    } },
+
+  nap: { dur: 3200, pad: 2,
+    draw(g, t, a) {
+      const bx = 13, x = bx + 2; let asleep = true, crouched = t % 3400 < 1700 ? 1 : 0, up = 0, start = false, L = "down", R = "down", arms;
+      if (a >= 200 && a < 2500) { asleep = false; crouched = 0;
+        if (a < 750) { start = true; up = Math.round(Math.sin(Math.PI * (a - 200) / 550) * 4); L = R = "up"; arms = "up"; }
+        else if (a > 1000 && a < 2300) { R = waving(t); arms = (t / 220 | 0) % 2 ? "one-up" : ""; } }
+      g.shadow(bx + 8, up > 1 ? 15 : 19);
+      claude(g, bx, CY - up, { crouch: crouched, arms, air: up > 1, eyes: asleep ? "closed" : start ? "up" : blinkC(t) ? "closed" : "open" });
+      const yy = rider(g, bx, CY - up + crouched, t, { still: true, L, R, blink: asleep || blinkOf(t) });
+      if (asleep) { g.px(x + 4, yy + 6, "i"); g.px(x + 8, yy + 6, "i"); // both dozing
+        [0, .5].forEach((o, i) => { const z = ((t / 2600) + o) % 1, zx = bx + 20 + Math.round(z * 4), zy = CY - 1 - Math.round(z * 10);
+          g.alpha(z > .7 ? .5 : 1, () => g.spr(i ? ["ww.", ".w.", ".ww"] : ["www", "..w", ".w.", "w..", "www"], zx, zy)); });
+      } else if (start) { g.rect(x + 16, yy, 1, 3, "y"); g.px(x + 16, yy + 4, "y"); }
+    } },
+
+  float: { dur: 3400, pad: 11,
+    draw(g, t, a) {
+      const bx = 9, sw = (t / 900 | 0) % 2; let lift = 0;
+      if (a >= 0) { const u = a / 3400; lift = -Math.round((u < .3 ? ease(u / .3) : u > .75 ? 1 - ease((u - .75) / .25) : 1) * 4); if (lift < -3) lift -= (t / 450 | 0) % 2; }
+      const flap = lift < 0 ? (t / 160 | 0) % 2 : 0, k = t / 140 | 0;
+      g.shadow(bx + 8, lift < -3 ? 13 : lift < 0 ? 16 : 19);
+      claude(g, bx, CY + lift, { aL: flap * 3, aR: lift < 0 ? 3 - flap * 3 : 0, air: lift < 0, legs: lift < 0 ? [0, 1, 2, 3].map((i) => (i === k % 4 ? 1 : 0)) : null, eyes: lift < -1 ? "up" : blinkC(t) ? "closed" : "open" });
+      const yy = rider(g, bx, CY + lift, t, { R: "up", L: lift < 0 ? "out" : "down", bob: a < 0 ? bobOf(t) : 0 });
+      const hx = bx + 15, hy = yy + 5, bunch = [[-6 + sw, -11], [1, -14], [8 - sw, -10]];
+      bunch.forEach(([dx, dy]) => g.line(hx, hy - 1, hx + dx + 3, hy + dy + 8, "G"));
+      bunch.forEach(([dx, dy]) => balloon(g, hx + dx, hy + dy, 7));
+      if (a > 3100) { g.px(bx - 3, GY, "w"); g.px(bx + 19, GY, "w"); g.px(bx - 5, GY - 1, "w"); g.px(bx + 21, GY - 1, "w"); }
+    } },
+  trot: { dur: 3200, pad: 3,
+    draw(g, t, a, st) {
+      const gal = a >= 250 && a < 2700, x = 13 + (gal ? Math.round(3 * Math.sin(Math.PI * (a - 250) / 2450)) : 0);
+      specks(g, scrollOf(st, t, gal ? 80 : 20));
+      if (gal) { const k = (a / 130 | 0) % 2;
+        g.px(x - 4 - k * 2, GY, "w"); g.px(x - 7 - k * 2, GY - 1 - k, "w"); // dust
+        sideDuo(g, x, k ? 2 : 0, t, { gallop: k ? 2 : 1 }, { arm: "point", hair: 1 + k, bob: k ? 0 : 1 });
+      } else { const s = (t / 180 | 0) % 4; sideDuo(g, x, s % 2, t, { step: s, eyes: blinkC(t) ? "closed" : "" }, { arm: a > 2700 ? cheering(t) : "rein", bob: s % 2 ? 0 : 1 }); }
+    } },
+
+  patrol: { dur: 5400,
+    draw(g, t, a) {
+      const s = (t / 150 | 0) % 4, walk = (x, left) => { const d = () => sideDuo(g, x, s % 2, t, { step: s }, { bob: s % 2 ? 0 : 1 }); left ? mirror(g, x + 8, d) : d(); };
+      const front = (x, pose) => duo(g, x, POSE[pose], t, { still: true });
+      if (a < 0) sideDuo(g, 13, 0, t, { step: t % 2400 < 300 ? 3 : null, eyes: blinkC(t) ? "closed" : "" });
+      else if (a < 1300) walk(Math.round(13 + 12 * a / 1300));
+      else if (a < 1700) front(25, a < 1480 ? "default" : "look-left");
+      else if (a < 3700) walk(Math.round(25 - 23 * (a - 1700) / 2000), true);
+      else if (a < 4100) front(2, a < 3880 ? "default" : "look-right");
+      else walk(Math.round(2 + 11 * (a - 4100) / 1300));
+    } },
+
+  typeS: { dur: 4000, pad: 4,
+    done(st) { st.built = true; },
+    draw(g, t, a, st) {
+      const x = 22, typing = a >= 0 && a < 1750, cheer = a >= 3050, k = typing ? (a / 85 | 0) : (t / 480 | 0), up = cheer && a < 3550 ? Math.round(Math.sin(Math.PI * (a - 3050) / 500) * 4) : 0;
+      codeWindow(g, 2, 3, t, a, st);
+      g.rect(13, GY, 7, 1, "k"); g.line(13, GY, 9, GY - 7, "k"); // laptop, side on: base toward Claude, lid leaning away
+      if (typing || a < 0) g.px(11, GY - 2 - (k % 3) * 2, "e");
+      mirror(g, x + 8, () => sideDuo(g, x, up, t, { lean: !up, arm: true, armUp: cheer ? 3 : k % 2 ? -1 : 0, low: !cheer, lowUp: k % 2 ? 0 : 1, eyes: a >= 1750 && a < 3050 ? "up" : blinkC(t) && !typing ? "closed" : "" },
+        { arm: cheer ? cheering(t) : "point", bob: a < 0 ? bobOf(t) : 0 }));
+    } },
+
+  bug: { dur: 2700, pad: 7,
+    draw(g, t, a, st) {
+      const x = 8, s = (t / 150 | 0) % 4; let up = 0, c = { step: s, eyes: blinkC(t) ? "closed" : "" }, m = { bob: s % 2 ? 0 : 1 };
+      specks(g, scrollOf(st, t, 30));
+      if (a >= 0 && a < 1100) g.spr(BUG[(a / 120 | 0) % 2], Math.round(46 - a * .03), GY - 2); // comes in with the ground
+      if (a >= 560 && a < 1100) { const u = (a - 560) / 540; up = Math.round(Math.sin(Math.PI * u) * 10); c = { gallop: u < .6 ? 1 : 2 }; m = { arm: "high", hair: 1 }; }
+      else if (a >= 1100 && a < 1280) { c = { squat: true }; m = { arm: "point" }; [x - 4, x - 6, x + 20, x + 22].forEach((px, i) => g.px(px, GY - (i % 2), "w")); }
+      else if (a >= 1280 && a < 2300) { m.arm = cheering(t); const q = (a - 1280) / 1020; g.px(x + 3, GY - 12 - Math.round(q * 8), "y"); g.px(x + 20, GY - 6 - Math.round(q * 9), "w"); g.px(x - 3, GY - 4 - Math.round(q * 7), "y"); }
+      sideDuo(g, x, up, t, c, m);
+    } },
+};
+
+/* ---------- page ---------- */
+const takes = document.getElementById("takes"), swatches = document.getElementById("swatches");
+takes.innerHTML = TAKES.map(([id, name, does], i) => { const h = H + (SCENES[id].pad || 0), k = String.fromCharCode(65 + i);
+  return `<li class="take">
+    <button class="scene" data-scene="${id}" aria-label="${k}, ${name}. Tap to replay."><canvas width="${W}" height="${h}" style="aspect-ratio:${W}/${h}"></canvas></button>
+    <div class="card label"><h2><b>${k}</b>${name}</h2><p>${does}</p></div>
+  </li>`; }).join("");
+swatches.insertAdjacentHTML("beforeend", BANDS.map(([name, c], i) => `<button type="button" id="band-${name.toLowerCase()}" style="--c:${c}" aria-label="${name} backdrop" title="${name}" aria-pressed="${name === "Dusk"}"></button>`).join(""));
+swatches.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
+  document.documentElement.style.setProperty("--band", b.style.getPropertyValue("--c"));
+  swatches.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === b)); });
+
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// character creator
+const LENGTHS = [["short", "Short"], ["bob", "Bob"], ["long", "Long"]], CUTS = [["jacket", "Jacket"], ["shirt", "Shirt"]], KINDS = [["skirt", "Skirt"], ["pants", "Pants"], ["shorts", "Shorts"]];
+const seg = (list) => list.map(([id, name]) => `<button type="button" data-v="${id}">${name}</button>`).join("");
+const sw = (list, what) => list.map(([name, c], i) => `<button type="button" data-v="${i}" style="--c:${c}" aria-label="${name} ${what}" title="${name}"></button>`).join("");
+const OPTS = { len: [seg(LENGTHS), (v) => STYLES[v]], hair: [sw(HAIRS, "hair"), (v) => HAIRS[v]], skin: [sw(SKINS, "skin"), (v) => SKINS[v]],
+  style: [seg(CUTS), (v) => CUTS.some((c) => c[0] === v)], bottom: [seg(KINDS), (v) => BOTTOMS[v]], top: [sw(TOPS, "top"), (v) => TOPS[v]], bot: [sw(BOTS, "bottoms"), (v) => BOTS[v]] };
+let who = Object.assign({}, MEILAN);
+try { const saved = JSON.parse(localStorage.getItem("rider")) || {}; for (const key in OPTS) if (saved[key] != null && OPTS[key][1](saved[key])) who[key] = saved[key]; } catch (e) {}
+function dress(next) {
+  who = Object.assign({}, who, next); setRider(who);
+  for (const key in OPTS) document.querySelectorAll(`#opt-${key} button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === String(who[key])));
+  try { localStorage.setItem("rider", JSON.stringify(who)); } catch (e) {}
+  if (typeof live !== "undefined") live.forEach((s) => (s.dirty = true));
+}
+for (const key in OPTS) { const el = document.getElementById("opt-" + key); el.innerHTML = OPTS[key][0];
+  el.querySelectorAll("button").forEach((b) => (b.id = `${key}-${b.dataset.v}`));
+  el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) dress({ [key]: el.classList.contains("seg") ? b.dataset.v : +b.dataset.v }); }); }
+const pick = (list) => Math.random() * list.length | 0;
+document.getElementById("shuffle").addEventListener("click", () => dress({ len: LENGTHS[pick(LENGTHS)][0], hair: pick(HAIRS), skin: pick(SKINS), style: CUTS[pick(CUTS)][0], bottom: KINDS[pick(KINDS)][0], top: pick(TOPS), bot: pick(BOTS) }));
+document.getElementById("reset").addEventListener("click", () => dress(MEILAN));
+
+const live = [...document.querySelectorAll(".scene")].map((el, i) => {
+  const def = SCENES[el.dataset.scene], cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
+  const s = { el, def, cv, g: G(ctx), ctx, st: {}, a0: -1, dirty: true, next: def.auto === false ? Infinity : 900 + i * 450 };
+  el.addEventListener("click", () => { if (s.a0 < 0) s.a0 = performance.now(); });
+  return s;
+});
+function paint(s, now) {
+  if (s.a0 < 0 && !still && now >= s.next) s.a0 = now; // each take loops, with a rest between plays
+  let a = s.a0 < 0 ? -1 : now - s.a0;
+  if (a >= s.def.dur) { s.def.done && s.def.done(s.st); s.a0 = -1; a = -1; s.dirty = true; if (s.def.auto !== false) s.next = now + 2600; }
+  if (still && a < 0 && !s.dirty) return;
+  s.dirty = false;
+  const ctx = s.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, s.cv.width, s.cv.height);
+  ctx.translate(0, s.def.pad || 0);
+  s.def.draw(s.g, still && a < 0 ? 600 : now, a, s.st);
+}
+function frame(now) { for (const s of live) paint(s, now); requestAnimationFrame(frame); }
+
+dress({});
+window.__scenes = { SCENES, G, W, H, dress };
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
