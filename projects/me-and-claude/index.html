@@ -46,7 +46,15 @@
   .label { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 12px; min-height: 40px; }
   .save { font: inherit; font-size: 12px; color: inherit; background: #fff; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--hair); padding: 5px 9px; cursor: pointer; white-space: nowrap; }
   .save:disabled { opacity: .6; cursor: default; }
-  .save:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .save:focus-visible, .sheet button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  /* on a phone, a take opens here so it can be held and saved to Photos */
+  .sheet { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(29, 42, 58, .62);
+           padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .sheet .card { background: #fff; display: grid; gap: 12px; justify-items: center; padding: 14px; width: min(100%, 320px); }
+  .sheet img { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+  .sheet img.clear { background: repeating-conic-gradient(#e9ebf0 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  .sheet p { margin: 0; text-align: center; color: var(--soft); font-size: 13px; text-wrap: balance; }
+  .sheet .go { background: var(--ink); color: #fff; }
   h2 { font-size: 15px; font-weight: 500; margin: 0; }
   h2 b { font-size: 12px; letter-spacing: .12em; margin-right: 8px; }
 </style>
@@ -71,6 +79,15 @@
     <div class="swatches" id="swatches"><span>Backdrop</span></div>
   </header>
   <ol class="takes" id="takes"></ol>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="card">
+    <h2 id="sheet-title"></h2>
+    <div class="seg" id="sheet-kind" role="group" aria-label="What to save" hidden><button type="button" id="kind-gif" data-kind="gif">GIF</button><button type="button" id="kind-sticker" data-kind="sticker">Sticker</button></div>
+    <img id="sheet-img" alt="">
+    <p id="sheet-hint"></p>
+    <div class="seg"><button type="button" class="go" id="sheet-go">Share or save</button><button type="button" id="sheet-close">Close</button></div>
+  </div>
 </div>
 
 <script>
@@ -691,17 +708,51 @@ function makeGif(id) {
     frames.push(idx); }
   return encodeGif(frames, W * S, h * S, pal, step / 10);
 }
-// Inside the Claude viewer a save goes through its prompt (the buttons stay hidden where that isn't offered); on an ordinary web page the browser downloads the file itself.
-let downloads = null; const plain = !window.claude;
+// A still of each take's best moment, with no backdrop, for iPhone stickers
+const STILL = { skip: 140, waddle: 420, dance: 1050, twirl: 0, coin: 150, jump: 700, drop: 1060, sneeze: 700, boop: 1400, type: 1200, think: 2500, nap: -1, float: 1700, trot: 400, patrol: 600, typeS: 1200, bug: 800 };
+function makeSticker(id) {
+  const def = SCENES[id], S = 12, h = H + (def.pad || 0), at = STILL[id], small = document.createElement("canvas"), big = document.createElement("canvas"); small.width = W; small.height = h; big.width = W * S; big.height = h * S;
+  const ctx = small.getContext("2d"); ctx.translate(0, def.pad || 0); def.draw(G(ctx), 1000 + Math.max(0, at), at, {});
+  const out = big.getContext("2d"); out.imageSmoothingEnabled = false; out.drawImage(small, 0, 0, big.width, big.height);
+  return new Promise((done) => big.toBlob(done, "image/png"));
+}
+// Where a save goes: on a computer the file downloads (through the Claude viewer's prompt when the page is inside it).
+// On a phone the take opens in a sheet instead: holding the picture offers Save to Photos, and the button opens the share sheet.
+let downloads = null; const plain = !window.claude, touch = matchMedia("(pointer: coarse)").matches;
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const offer = () => document.querySelectorAll(".save").forEach((b) => (b.hidden = false));
-if (plain) offer(); else if (window.claude.use) window.claude.use("downloads").then((d) => { if (d) { downloads = d; offer(); } }).catch(() => {});
-function browserSave(filename, bytes) { const url = URL.createObjectURL(new Blob([bytes], { type: "image/gif" })), a = document.createElement("a");
-  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+if (plain || touch) offer();
+if (!plain && window.claude.use) window.claude.use("downloads").then((d) => { if (d) { downloads = d; offer(); } }).catch(() => {});
+function browserSave(file) { const url = URL.createObjectURL(file), a = document.createElement("a");
+  a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+const sheet = document.getElementById("sheet"), sheetImg = document.getElementById("sheet-img"), sheetGo = document.getElementById("sheet-go"), sheetKind = document.getElementById("sheet-kind");
+let held = null; // { name, from, gif: { file, url }, sticker }
+const canShare = (file) => { try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; } };
+function showKind(kind) { const f = held[kind]; held.kind = kind;
+  sheetImg.src = f.url; sheetImg.alt = `${held.name}, ${kind === "gif" ? "animated" : "sticker with no background"}`; sheetImg.classList.toggle("clear", kind === "sticker");
+  document.getElementById("sheet-hint").textContent = kind === "gif" ? "Touch and hold the picture, then choose Save to Photos." : "Touch and hold the picture and choose Save to Photos. Then open it in Photos, touch and hold the rider, and choose Add Sticker.";
+  sheetKind.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind));
+  sheetGo.hidden = !(downloads || canShare(f.file)); }
+async function openSheet(id, name, from) {
+  const wrap = (bytes, filename, type) => { const file = new File([bytes], filename, { type }); return { file, url: URL.createObjectURL(file) }; };
+  held = { name, from, gif: wrap(makeGif(id), `claude-${id.toLowerCase()}.gif`, "image/gif") };
+  if (apple) held.sticker = wrap(await makeSticker(id), `claude-${id.toLowerCase()}-sticker.png`, "image/png");
+  document.getElementById("sheet-title").textContent = name; sheetKind.hidden = !held.sticker; showKind("gif"); sheet.hidden = false; document.getElementById("sheet-close").focus();
+}
+function closeSheet() { if (!held) return; sheet.hidden = true; sheetImg.removeAttribute("src"); [held.gif, held.sticker].forEach((f) => f && URL.revokeObjectURL(f.url)); held.from && held.from.focus(); held = null; }
+sheetKind.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b && held) showKind(b.dataset.kind); });
+sheetGo.addEventListener("click", () => { const file = held && held[held.kind].file; if (!file) return; // the share sheet may never report back, so nothing waits on it
+  (downloads ? downloads.save({ filename: file.name, data: file }) : navigator.share({ files: [file] })).catch(() => {}); });
+document.getElementById("sheet-close").addEventListener("click", closeSheet);
+sheet.addEventListener("click", (ev) => { if (ev.target === sheet) closeSheet(); });
+addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeSheet(); });
 takes.addEventListener("click", async (ev) => {
-  const b = ev.target.closest(".save"); if (!b || b.disabled || !(downloads || plain)) return;
-  b.disabled = true; let say = "Save GIF"; const filename = `claude-${b.dataset.save.toLowerCase()}.gif`;
-  try { const data = makeGif(b.dataset.save); if (downloads) await downloads.save({ filename, data }); else browserSave(filename, data); say = "Saved"; }
-  catch (err) { const code = err && err.code;
+  const b = ev.target.closest(".save"); if (!b || b.disabled || !(downloads || plain || touch)) return;
+  const id = b.dataset.save, name = b.closest(".take").querySelector("h2").lastChild.textContent; b.disabled = true; let say = "Save GIF";
+  try {
+    if (touch) await openSheet(id, name, b);
+    else { const file = new File([makeGif(id)], `claude-${id.toLowerCase()}.gif`, { type: "image/gif" }); if (downloads) await downloads.save({ filename: file.name, data: file }); else browserSave(file); say = "Saved"; }
+  } catch (err) { const code = err && err.code;
     if (code === "rate_limited") say = "Try again";
     else if (code !== "declined") { document.querySelectorAll(".save").forEach((o) => (o.hidden = true)); document.getElementById("save-note").hidden = false; } }
   b.textContent = say; b.disabled = false; if (say !== "Save GIF") setTimeout(() => (b.textContent = "Save GIF"), 2500);
@@ -749,7 +800,7 @@ function paint(s, now) {
 function frame(now) { for (const s of live) paint(s, now); requestAnimationFrame(frame); }
 
 dress({});
-window.__scenes = { SCENES, G, W, H, dress, makeGif };
+window.__scenes = { SCENES, G, W, H, dress, makeGif, makeSticker, STILL };
 requestAnimationFrame(frame);
 })();
 </script>
