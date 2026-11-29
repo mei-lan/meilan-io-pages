@@ -75,6 +75,24 @@
     .inside li { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
     .inside b { font-weight: 400; color: var(--heading); }
 
+    /* the little 3D me: beside the list on wide screens, pinned above it on narrow ones */
+    .stage { position: fixed; z-index: 0; top: 0; right: 0; bottom: 0; left: min(580px, 46vw); opacity: 0; animation: appear .6s ease .6s forwards; }
+    .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; outline-offset: -6px; -webkit-tap-highlight-color: transparent; }
+    .stage canvas:active { cursor: grabbing; }
+    .stage.off { display: none; }
+    main { position: relative; z-index: 1; max-width: 580px; }
+    [data-role] { position: relative; cursor: pointer; }
+    [data-role]::before { content: ""; position: absolute; left: -16px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(.4); transition: opacity .25s ease, transform .25s ease; }
+    [data-role].on::before { opacity: 1; transform: none; }
+    [data-role].on h2 { color: var(--title); }
+    section[data-role]:hover h2 { color: var(--title); }
+    @media (max-width: 860px) {
+      .name { position: fixed; top: 14px; left: 0; margin-top: 0; }
+      .stage { position: sticky; top: 0; left: 0; z-index: 5; align-self: stretch; height: 44dvh; min-height: 290px; max-height: 470px;
+        background: linear-gradient(var(--bg) 84%, rgba(38, 43, 64, 0)); }
+      main { max-width: none; padding-top: 4px; }
+    }
+
     @media (max-width: 560px) {
       .name { margin-left: 16px; }
       main { padding: 28px 24px 56px; }
@@ -82,7 +100,7 @@
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } }
     @media print {
       :root { --bg: #fff; --main: 0, 0, 0; --accent: #000; }
-      .glow, body::before, summary .mark { display: none; }
+      .glow, body::before, summary .mark, .stage, [data-role]::before { display: none; }
       .name { position: static; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
       main { padding: 16px 0 0; gap: 20px; opacity: 1; animation: none; }
       .work { gap: 16px; } a::after { content: none; }
@@ -92,19 +110,20 @@
 <body>
   <div class="glow" aria-hidden="true"></div>
   <a class="name" href="../" title="Back to the sky">Mei-Lan Steimle</a>
+  <div class="stage" id="stage"><canvas id="me" role="img" aria-label="A small 3D Mei-Lan on a turntable"></canvas></div>
   <main>
     <p class="large">I invent vocabularies humans can use to understand themselves, each other, and the world.</p>
     <hr>
     <div class="work">
-      <section>
+      <section data-role="coo" tabindex="0">
         <h2>COO <span class="subtle">at</span> <a class="accent" href="https://windbornesystems.com/" target="_blank" rel="noopener">WindBorne Systems</a></h2>
         <p class="small">Building the boring part of the planetary nervous system</p>
       </section>
-      <section>
+      <section data-role="pact" tabindex="0">
         <h2>Product Designer <span class="subtle">at</span> <a class="accent" href="https://marriagepact.com/" target="_blank" rel="noopener">Marriage Pact</a></h2>
         <p class="small">Helped 200k people find a soulmate, or at least a good story</p>
       </section>
-      <details>
+      <details data-role="maker">
         <summary><h2>Maker of Things <span class="subtle">at</span> Various Places</h2><span class="mark" aria-hidden="true">+</span></summary>
         <ul class="inside small">
           <li><span>Wrote articles <span class="subtle">at</span> <b>Stanford Alumni Association</b></span></li>
@@ -114,11 +133,11 @@
           <li><span>Made memories driving <span class="subtle">for</span> <b>Stanford 5SURE</b></span></li>
         </ul>
       </details>
-      <section>
+      <section data-role="student" tabindex="0">
         <h2>Student <span class="subtle">at</span> <a class="accent" href="https://www.stanford.edu/" target="_blank" rel="noopener">Stanford University</a></h2>
         <p class="small">B.S. Design</p>
       </section>
-      <details>
+      <details data-role="writer">
         <summary><h2>Moderately Successful Young Writer™</h2><span class="mark" aria-hidden="true">+</span></summary>
         <ul class="inside small">
           <li><b>Presidential Scholar of the Arts</b><span class="mono">2017</span></li>
@@ -135,6 +154,21 @@
     // print everything, including the folded entries
     (() => { let shut = []; addEventListener("beforeprint", () => { shut = [...document.querySelectorAll("details:not([open])")]; shut.forEach((d) => (d.open = true)); });
       addEventListener("afterprint", () => { shut.forEach((d) => (d.open = false)); shut = []; }); })();
+  </script>
+  <script type="module">
+    // each role dresses the 3D me; she spins once on her lazy susan and comes back changed
+    const stage = document.getElementById("stage"), roles = [...document.querySelectorAll("[data-role]")];
+    try {
+      const { mountAvatar } = await import("./avatar.js");
+      const cv = document.getElementById("me"), narrow = matchMedia("(max-width: 860px)"), pad = () => (cv.dataset.pad = narrow.matches ? ".15" : "0");
+      pad(); narrow.addEventListener("change", pad); // leave room for the name pill when the stage sits on top
+      const me = mountAvatar(cv, { onChange: (id) => roles.forEach((el) => el.classList.toggle("on", el.dataset.role === id)) });
+      window.__me = me;
+      for (const el of roles) {
+        el.addEventListener("click", () => me.select(el.dataset.role));
+        if (el.tagName === "SECTION") el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); me.select(el.dataset.role); } });
+      }
+    } catch (err) { stage.classList.add("off"); console.warn("3D avatar unavailable:", err); }
   </script>
 </body>
 </html>
