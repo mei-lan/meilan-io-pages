@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mei-Lan Steimle</title>
-  <meta name="description" content="I invent vocabularies humans can use to understand themselves, each other, and the world.">
+  <meta name="description" content="I make things humans can use to understand themselves, each other, and the world.">
   <meta property="og:title" content="Mei-Lan Steimle">
-  <meta property="og:description" content="I invent vocabularies humans can use to understand themselves, each other, and the world.">
+  <meta property="og:description" content="I make things humans can use to understand themselves, each other, and the world.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://meilan.io/resume/">
   <link rel="icon" href="../favicon.ico">
@@ -43,6 +43,21 @@
     main > * { width: 100%; max-width: 500px; }
     p { margin: 0; }
     .large { letter-spacing: -.1px; text-wrap: pretty; }
+    .topic {
+      appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit;
+      font: inherit; letter-spacing: inherit; cursor: pointer;
+      text-decoration: underline dotted rgba(242, 205, 135, .65); text-underline-offset: .2em;
+    }
+    @media screen {
+      .topic.active { color: var(--accent); text-decoration-style: solid; }
+      .related {
+        background: rgba(242, 205, 135, .09); border-radius: 2px;
+        box-shadow: -3px 0 var(--accent); padding-inline-start: 8px; margin-inline-start: -8px;
+      }
+      /* Reveal the matching lines without changing the avatar's disclosure state. */
+      details.related::details-content, details:has(.inside .related)::details-content { content-visibility: visible; }
+      details:not([open]):has(.related) .inside li:not(.related) { display: none; }
+    }
     hr { margin: 0; border: 0; border-top: 1px solid var(--border); }
     .work { display: flex; flex-direction: column; gap: 32px; }
     h2 { margin: 0; font: 500 18px/24px var(--sans); color: var(--heading); }
@@ -94,6 +109,7 @@
       :root { --bg: #fff; --main: 0, 0, 0; --accent: #000; }
       .glow, body::before, summary .mark, .stage, [data-role]::before { display: none; }
       main { padding: 16px 0 0; gap: 20px; opacity: 1; animation: none; }
+      .topic { text-decoration: none; }
       .work { gap: 16px; } a::after { content: none; }
     }
   </style>
@@ -102,21 +118,21 @@
   <div class="glow" aria-hidden="true"></div>
   <div class="stage" id="stage"><canvas id="me" role="img" aria-label="A small 3D Mei-Lan on a turntable"></canvas></div>
   <main>
-    <p class="large">Hi, I’m Mei-Lan. I invent vocabularies humans can use to understand themselves, each other, and the world.</p>
+    <p class="large">Hi, I'm Mei-Lan. I make things humans can use to understand <button type="button" class="topic" aria-controls="articles writer pact">themselves</button>, <button type="button" class="topic" aria-controls="pact">each other</button>, and <button type="button" class="topic" aria-controls="windborne">the world</button>.</p>
     <hr>
     <div class="work">
-      <section data-role="coo" tabindex="0">
+      <section id="windborne" data-role="coo" tabindex="0">
         <h2>COO <span class="subtle">at</span> <a class="accent" href="https://windbornesystems.com/" target="_blank" rel="noopener">WindBorne Systems</a></h2>
         <p class="small">Building the boring part of the planetary nervous system</p>
       </section>
-      <section data-role="pact" tabindex="0">
+      <section id="pact" data-role="pact" tabindex="0">
         <h2>Product Designer <span class="subtle">at</span> <a class="accent" href="https://marriagepact.com/" target="_blank" rel="noopener">Marriage Pact</a></h2>
         <p class="small">Helped 200k people find a soulmate, or at least a good story</p>
       </section>
       <details data-role="maker">
         <summary><h2>Maker of Things <span class="subtle">at</span> Various Places</h2><span class="mark" aria-hidden="true">+</span></summary>
         <ul class="inside small">
-          <li><span>Wrote articles <span class="subtle">at</span> <b>Stanford Alumni Association</b></span></li>
+          <li id="articles"><span>Wrote articles <span class="subtle">at</span> <b>Stanford Alumni Association</b></span></li>
           <li><span>Built a robotic tadpole <span class="subtle">at the</span> <b>Laboratory of Organismal Biology</b></span></li>
           <li><span>Designed clothes <span class="subtle">for the</span> <b>Stanford Student Store</b></span></li>
           <li><span>Made lattes <span class="subtle">at</span> <b>Starbucks Coffee</b></span></li>
@@ -127,7 +143,7 @@
         <h2>Student <span class="subtle">at</span> <a class="accent" href="https://www.stanford.edu/" target="_blank" rel="noopener">Stanford University</a></h2>
         <p class="small">B.S. Design</p>
       </section>
-      <details data-role="writer">
+      <details id="writer" data-role="writer">
         <summary><h2>Moderately Successful Young Writer™</h2><span class="mark" aria-hidden="true">+</span></summary>
         <ul class="inside small">
           <li><b>Presidential Scholar of the Arts</b><span class="mono">2017</span></li>
@@ -141,6 +157,38 @@
     <p class="small"><a class="plain" href="../">← Back to the sky</a></p>
   </main>
   <script>
+    const topics = document.querySelectorAll(".topic");
+    let hovered = null;
+    let focused = null;
+    function highlightTopic() {
+      const active = hovered || focused;
+      document.querySelectorAll(".related").forEach(entry => entry.classList.remove("related"));
+      for (const topic of topics) topic.classList.toggle("active", topic === active);
+      if (active) {
+        for (const id of active.getAttribute("aria-controls").split(" ")) {
+          document.getElementById(id).classList.add("related");
+        }
+      }
+    }
+    for (const topic of topics) {
+      topic.addEventListener("pointerenter", event => {
+        if (event.pointerType === "touch") return;
+        hovered = topic;
+        highlightTopic();
+      });
+      topic.addEventListener("pointerleave", () => { hovered = null; highlightTopic(); });
+      topic.addEventListener("focus", () => { focused = topic; hovered = null; highlightTopic(); });
+      topic.addEventListener("blur", () => { focused = null; highlightTopic(); });
+      topic.addEventListener("click", () => {
+        topic.focus();
+        focused = topic;
+        highlightTopic();
+      });
+    }
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") { hovered = focused = null; highlightTopic(); }
+    });
+
     // print everything, including the folded entries
     (() => { let shut = []; addEventListener("beforeprint", () => { shut = [...document.querySelectorAll("details:not([open])")]; shut.forEach((d) => (d.open = true)); });
       addEventListener("afterprint", () => { shut.forEach((d) => (d.open = false)); shut = []; }); })();
