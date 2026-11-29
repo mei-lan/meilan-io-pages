@@ -515,8 +515,9 @@ export function mountAvatar(canvas, { onChange, start = "hello" } = {}) {
   }
   function aim(id) { mixInto(from, P, P, 0); Ffrom = { ...F }; target = looks[id].pose; Ftarget = looks[id].face; poseK = 0; }
 
+  const goal = () => pending || (tr ? tr.to : cur); // the look she is heading for, counting a queued change
   function select(id, instant) {
-    if (!looks[id] || id === (tr ? tr.to : pending || cur)) return;
+    if (!looks[id] || id === goal()) return;
     onChange && onChange(id);
     if (instant || still) { wear(id); aim(id); poseK = 1; mixInto(P, target, target, 1); F = { ...Ftarget }; yaw = target.yaw[0]; worldK = 1; pending = null; tr = null; return; }
     pending = id; if (!tr) begin();
@@ -591,9 +592,9 @@ export function mountAvatar(canvas, { onChange, start = "hello" } = {}) {
   const end = (e) => { if (!dragging) return; dragging = false; if (performance.now() - pt > 120) dragV = 0; if (moved <= 5 && e.type === "pointerup") next(); };
   canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
   const ids = Object.keys(LOOKS).filter((id) => id !== "hello");
-  function next() { const now = tr ? tr.to : pending || cur; select(ids[(ids.indexOf(now) + 1) % ids.length]); }
+  function next() { const now = goal(); select(ids[(ids.indexOf(now) + 1) % ids.length]); }
 
   wear(start); aim(start); poseK = 1; mixInto(P, target, target, 1); F = { ...Ftarget }; yaw = target.yaw[0];
   requestAnimationFrame(frame);
-  return { select, next, ids, get current() { return tr ? tr.to : pending || cur; }, debug: { rig, looks, P, frameP, get F() { return F; }, get target() { return target; }, get poseK() { return poseK; }, setYaw: (v) => { drag = v; dragV = 0; dragging = v !== null; if (v === null) { dragging = false; drag = 0; } } } };
+  return { select, next, ids, get current() { return goal(); }, debug: { rig, looks, P, frameP, get F() { return F; }, get target() { return target; }, get poseK() { return poseK; }, setYaw: (v) => { drag = v; dragV = 0; dragging = v !== null; if (v === null) { dragging = false; drag = 0; } } } };
 }

@@ -39,11 +39,6 @@
       background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
     @keyframes appear { to { opacity: 1; } }
 
-    .name { position: sticky; top: 20px; z-index: 10; margin: 20px 0 0 32px; padding: 11px 17px 12px; border: 1px solid var(--border); border-radius: 100px;
-      font: 500 21px/24px var(--sans); letter-spacing: -.02em; color: var(--title); text-decoration: none; background: rgba(38, 43, 64, .55);
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 0 1px rgba(255, 255, 255, .32), 0 0 2px rgba(255, 255, 255, .08); transition: transform .2s ease; }
-    .name:hover { transform: scale(1.02); }
-
     main { display: flex; flex-direction: column; align-items: flex-start; gap: 40px; align-self: stretch; padding: 32px 40px 60px; opacity: 0; animation: appear .3s ease .5s forwards; }
     main > * { width: 100%; max-width: 500px; }
     p { margin: 0; }
@@ -60,8 +55,7 @@
     a:hover { background: var(--hover); border-bottom: 1.5px dotted; }
     a.accent { color: var(--accent); }
     a.accent:hover { background: var(--accent); color: var(--on-accent); border-bottom: 0; }
-    a.name::after, a.plain::after { content: none; }
-    a.name:hover { background: rgba(38, 43, 64, .55); border-bottom: 1px solid var(--border); }
+    a.plain::after { content: none; }
     :focus-visible { outline: 1px solid var(--title); outline-offset: 4px; border-radius: 2px; }
 
     /* the two folded entries */
@@ -87,21 +81,18 @@
     [data-role].on h2 { color: var(--title); }
     section[data-role]:hover h2 { color: var(--title); }
     @media (max-width: 860px) {
-      .name { position: fixed; top: 14px; left: 0; margin-top: 0; }
       .stage { position: sticky; top: 0; left: 0; z-index: 5; align-self: stretch; height: 44dvh; min-height: 290px; max-height: 470px;
         background: linear-gradient(var(--bg) 84%, rgba(38, 43, 64, 0)); }
       main { max-width: none; padding-top: 4px; }
     }
 
     @media (max-width: 560px) {
-      .name { margin-left: 16px; }
       main { padding: 28px 24px 56px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } }
     @media print {
       :root { --bg: #fff; --main: 0, 0, 0; --accent: #000; }
       .glow, body::before, summary .mark, .stage, [data-role]::before { display: none; }
-      .name { position: static; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
       main { padding: 16px 0 0; gap: 20px; opacity: 1; animation: none; }
       .work { gap: 16px; } a::after { content: none; }
     }
@@ -109,10 +100,9 @@
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
-  <a class="name" href="../" title="Back to the sky">Mei-Lan Steimle</a>
   <div class="stage" id="stage"><canvas id="me" role="img" aria-label="A small 3D Mei-Lan on a turntable"></canvas></div>
   <main>
-    <p class="large">I invent vocabularies humans can use to understand themselves, each other, and the world.</p>
+    <p class="large">Hi, I’m Mei-Lan. I invent vocabularies humans can use to understand themselves, each other, and the world.</p>
     <hr>
     <div class="work">
       <section data-role="coo" tabindex="0">
@@ -156,17 +146,24 @@
       addEventListener("afterprint", () => { shut.forEach((d) => (d.open = false)); shut = []; }); })();
   </script>
   <script type="module">
-    // each role dresses the 3D me; she spins once on her lazy susan and comes back changed
+    // each role dresses the 3D me; she spins once on her lazy susan and comes back changed.
+    // The two folded entries follow her: open exactly while their figure is the one on the turntable.
     const stage = document.getElementById("stage"), roles = [...document.querySelectorAll("[data-role]")];
     try {
       const { mountAvatar } = await import("./avatar.js");
-      const cv = document.getElementById("me"), narrow = matchMedia("(max-width: 860px)"), pad = () => (cv.dataset.pad = narrow.matches ? ".15" : "0");
-      pad(); narrow.addEventListener("change", pad); // leave room for the name pill when the stage sits on top
-      const me = mountAvatar(cv, { onChange: (id) => roles.forEach((el) => el.classList.toggle("on", el.dataset.role === id)) });
+      let current = null, printing = false;
+      addEventListener("beforeprint", () => (printing = true)); addEventListener("afterprint", () => (printing = false));
+      const me = mountAvatar(document.getElementById("me"), { onChange: (id) => { current = id;
+        for (const el of roles) { const on = el.dataset.role === id; el.classList.toggle("on", on); if (el.tagName === "DETAILS") el.open = on; } } });
       window.__me = me;
       for (const el of roles) {
-        el.addEventListener("click", () => me.select(el.dataset.role));
-        if (el.tagName === "SECTION") el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); me.select(el.dataset.role); } });
+        const role = el.dataset.role;
+        el.addEventListener("click", () => me.select(role));
+        if (el.tagName === "SECTION") el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); me.select(role); } });
+        else {
+          el.querySelector("summary").addEventListener("click", (e) => e.preventDefault()); // a click picks the figure; the figure opens the entry
+          el.addEventListener("toggle", () => { if (printing) return; if (el.open && current !== role) me.select(role); else if (!el.open && current === role) el.open = true; }); // any other way in or out
+        }
       }
     } catch (err) { stage.classList.add("off"); console.warn("3D avatar unavailable:", err); }
   </script>
