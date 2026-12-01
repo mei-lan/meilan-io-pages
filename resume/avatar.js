@@ -372,42 +372,6 @@ const LOOKS = {
     },
   },
 
-  maker: {
-    label: "Maker of things: barista apron and goggles, a latte in one hand and a wrench in the other, with the robot tadpole she built swimming beside her",
-    col: { torso: C.cream, upper: C.cream, fore: C.skin, hand: C.skin, leg: 0x3a4666, shoe: 0x7a4a2c, sock: 0x3a4666 }, hair: "pony",
-    pose: pose({ Rh: [-.55, .5, .28], Rp: [-1, -1, -.3], Rf: [0, 1, 0], Rfw: [1], Rn: [1, 0, .15], Lh: [.5, .84, .2], Lp: [1, -1, -.2], Lf: [0, 1, 0], Lfw: [1], Ln: [-1, 0, .15], head: [-.06, -.1, .07], yaw: [-.1] }),
-    face: face({ mo: .8, mc: 1, mw: 34, teeth: 1, bY: -9, star: 1, blush: .8 }),
-    build({ torso, skull, handR, handL, world }) {
-      const green = 0x2f7f5c, dark = 0x276b4d;
-      shell(torso, green, .26, .6, 0, .56, .01);
-      shell(torso, green, -.12, .28, 0, 1.25, .014, .05);
-      shell(torso, dark, .25, .29, 0, PI, .018);
-      for (const s of [-1, 1]) shell(torso, dark, .58, .715, s * .36, .09, .012);
-      put(torso, slab(.2, .11, .02, .03), dark, [0, .13, .215], [.06, 0, 0]);
-      const gg = grp(skull, [0, .07, -.1], [-.47, 0, 0]);
-      put(gg, G.tor(.532, .02), 0x3a3f4d, [0, 0, 0], [PI / 2, 0, 0], [1, 1, 1.6]);
-      for (const s of [-1, 1]) { put(gg, G.cyl(.115, .115, .13, 24), 0xe8a13a, [s * .14, 0, .57], [PI / 2, 0, 0]); put(gg, G.cyl(.088, .088, .136, 24), std(0xbfe9f2, { roughness: .2 }), [s * .14, 0, .571], [PI / 2, 0, 0]); }
-      put(gg, G.box(.06, .03, .03), 0xe8a13a, [0, 0, .6]);
-      const steam = cup(handR, [0, .05, .12]);
-      const wr = grp(handL, [0, .03, .02], [0, PI / 2, 0]), steel = shiny(0xc3cad6, 0x1c2026);
-      put(wr, G.box(.045, .34, .028), steel, [0, .15, 0]); put(wr, G.tor(.062, .024, PI * 1.45), steel, [0, .37, 0], [0, 0, PI * .775]); put(wr, G.cyl(.05, .05, .028, 16), steel, [0, -.03, 0], [PI / 2, 0, 0]);
-      // the robotic tadpole: round body, big eyes, a tapering tail with a fin, one antenna
-      const tad = grp(world), teal = std(0x4fc3b4, { roughness: .45 }), deep = 0x2d8f84;
-      put(tad, G.sph(.17), teal, [0, 0, 0], [0, 0, 0], [1, .94, 1.08]);
-      put(tad, G.tor(.166, .01), deep, [0, 0, -.035]);
-      for (const s of [-1, 1]) { put(tad, G.sph(.058), C.white, [s * .085, .045, .135]); put(tad, G.sph(.03), 0x16161c, [s * .092, .048, .182]); put(tad, G.sph(.012, 8, 6), glow(0xffffff), [s * .085, .064, .206]); put(tad, G.cyl(.02, .02, .02, 10), 0xdfe5ee, [s * .168, -.03, 0], [0, 0, PI / 2]); }
-      put(tad, G.tor(.04, .008, PI * .8), 0x16161c, [0, -.035, .168], [.25, 0, PI + PI * .1]);
-      put(tad, G.cyl(.006, .006, .12, 6), 0x8b93a3, [0, .2, 0]); const led = put(tad, G.sph(.026, 10, 8), glow(0xff5a4d), [0, .27, 0]);
-      const segs = []; let par = tad;
-      for (let i = 0; i < 5; i++) { const j = grp(par, [0, 0, i ? -.1 : -.15]), r = .085 - i * .014; put(j, G.sph(r), teal, [0, 0, -.04], [0, 0, 0], [.85, 1, 1.5]); if (i > 1) put(j, G.sph(r), deep, [0, 0, -.05], [0, 0, 0], [.22, 2.3 + i * .25, 1.5]); segs.push(j); par = j; }
-      return (t) => {
-        steam(t);
-        tad.position.set(-.96 + Math.sin(t * .9) * .08, 1.92 + Math.sin(t * 1.8) * .07, .25); tad.rotation.set(Math.sin(t * 1.8 + 1.2) * .1, PI / 2 - .85 + Math.sin(t * .9) * .15, 0);
-        segs.forEach((j, i) => (j.rotation.y = Math.sin(t * 8 - i * .9) * .3)); led.material.color.setHex(Math.sin(t * 5) > 0 ? 0xff5a4d : 0x6b2622);
-      };
-    },
-  },
-
   student: {
     label: "Stanford student: cardinal hoodie, graduation cap and backpack, half asleep over a big coffee",
     col: { torso: 0x9d1c30, upper: 0x9d1c30, fore: 0x9d1c30, hand: C.skin, leg: 0x8f93a3, shoe: C.white, sock: 0x8f93a3 }, hair: "long",

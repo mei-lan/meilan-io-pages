@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mei-Lan Steimle</title>
+  <title>People I’ve Been · Mei-Lan Steimle</title>
   <meta name="description" content="I make things humans can use to understand themselves, each other, and the world.">
-  <meta property="og:title" content="Mei-Lan Steimle">
+  <meta property="og:title" content="People I’ve Been · Mei-Lan Steimle">
   <meta property="og:description" content="I make things humans can use to understand themselves, each other, and the world.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://meilan.io/resume/">
@@ -43,24 +43,19 @@
     main > * { width: 100%; max-width: 500px; }
     p { margin: 0; }
     .large { letter-spacing: -.1px; text-wrap: pretty; }
-    .topic {
-      appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit;
-      font: inherit; letter-spacing: inherit; cursor: pointer;
-      text-decoration: underline dotted rgba(242, 205, 135, .65); text-underline-offset: .2em;
-    }
-    @media screen {
-      .topic.active { color: var(--accent); text-decoration-style: solid; }
-      .related {
-        background: rgba(242, 205, 135, .09); border-radius: 2px;
-        box-shadow: -3px 0 var(--accent); padding-inline-start: 8px; margin-inline-start: -8px;
-      }
-      /* Reveal the matching lines without changing the avatar's disclosure state. */
-      details.related::details-content, details:has(.inside .related)::details-content { content-visibility: visible; }
-      details:not([open]):has(.related) .inside li:not(.related) { display: none; }
-    }
+    h1 { margin: 0 0 16px; color: var(--title); font: 400 clamp(30px, 4vw, 40px)/1.1 var(--serif); }
+    .period { margin: 0; font: 500 15px/22px var(--sans); color: var(--accent); }
+    .intro p + p { margin-top: 8px; }
+    .role-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 12px; }
+    .history { list-style: none; padding: 0; margin: 12px 0 0; }
+    .history > li { border-top: 1px solid var(--border); padding: 10px 0; }
+    .history > li:last-child { padding-bottom: 0; }
+    .history .role-title { font: 500 17px/24px var(--sans); color: var(--title); }
+    .history .small { margin-top: 3px; }
     hr { margin: 0; border: 0; border-top: 1px solid var(--border); }
+    .period + section { margin-top: -16px; }
     .work { display: flex; flex-direction: column; gap: 32px; }
-    h2 { margin: 0; font: 500 18px/24px var(--sans); color: var(--heading); }
+    h3 { margin: 0; font: 500 18px/24px var(--sans); color: var(--heading); }
     .subtle { color: var(--body); }
     .small { font-size: 15px; line-height: 22px; letter-spacing: -.1px; color: var(--body); }
     .mono { font: 13px/22px var(--mono); color: var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -73,11 +68,11 @@
     a.plain::after { content: none; }
     :focus-visible { outline: 1px solid var(--title); outline-offset: 4px; border-radius: 2px; }
 
-    /* the two folded entries */
+    /* the folded writing entry */
     details > summary { list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 6px 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     details > summary::-webkit-details-marker { display: none; }
     summary .mark { font: 15px/24px var(--mono); color: var(--body); transition: transform .2s ease, color .2s ease; }
-    summary:hover h2 { background: var(--hover); }
+    summary:hover h3 { background: var(--hover); }
     summary:hover .mark { color: var(--accent); }
     details[open] > summary .mark { transform: rotate(45deg); }
     .inside { list-style: none; margin: 10px 0 0; padding: 0 0 0 14px; border-left: 1px solid var(--border); display: grid; gap: 6px; }
@@ -93,8 +88,8 @@
     [data-role] { position: relative; cursor: pointer; }
     [data-role]::before { content: ""; position: absolute; left: -16px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(.4); transition: opacity .25s ease, transform .25s ease; }
     [data-role].on::before { opacity: 1; transform: none; }
-    [data-role].on h2 { color: var(--title); }
-    section[data-role]:hover h2 { color: var(--title); }
+    [data-role].on h3 { color: var(--title); }
+    section[data-role]:hover h3 { color: var(--title); }
     @media (max-width: 860px) {
       .stage { position: sticky; top: 0; left: 0; z-index: 5; align-self: stretch; height: 44dvh; min-height: 290px; max-height: 470px;
         background: linear-gradient(var(--bg) 84%, rgba(38, 43, 64, 0)); }
@@ -103,13 +98,13 @@
 
     @media (max-width: 560px) {
       main { padding: 28px 24px 56px; }
+      .role-row { flex-direction: column; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } }
     @media print {
       :root { --bg: #fff; --main: 0, 0, 0; --accent: #000; }
       .glow, body::before, summary .mark, .stage, [data-role]::before { display: none; }
       main { padding: 16px 0 0; gap: 20px; opacity: 1; animation: none; }
-      .topic { text-decoration: none; }
       .work { gap: 16px; } a::after { content: none; }
     }
   </style>
@@ -118,38 +113,53 @@
 <body>
   <div class="glow" aria-hidden="true"></div>
   <nav class="section-nav" aria-label="Main">
-    <a href="../resume/" aria-current="page">resume</a>
+    <a href="../resume/" aria-current="page">People I’ve Been</a>
     <a href="../projects/">dumb projects</a>
   </nav>
   <div class="stage" id="stage"><canvas id="me" role="img" aria-label="A small 3D Mei-Lan on a turntable"></canvas></div>
   <main>
-    <p class="large">Hi, I'm Mei-Lan. I make things humans can use to understand <button type="button" class="topic" aria-controls="articles writer pact">themselves</button>, <button type="button" class="topic" aria-controls="pact">each other</button>, and <button type="button" class="topic" aria-controls="windborne">the world</button>.</p>
+    <div class="intro large">
+      <h1>People I’ve Been</h1>
+      <p>Hi, I’m Mei-Lan.</p>
+      <p>I make things humans can use to understand themselves, each other, and the world.</p>
+    </div>
     <hr>
-    <div class="work">
+    <section class="work" aria-labelledby="currently">
+      <h2 class="period" id="currently">Currently</h2>
       <section id="windborne" data-role="coo" tabindex="0">
-        <h2>COO <span class="subtle">at</span> <a class="accent" href="https://windbornesystems.com/" target="_blank" rel="noopener">WindBorne Systems</a></h2>
+        <div class="role-row">
+          <h3>COO <span class="subtle">at</span> <a class="accent" href="https://windbornesystems.com/" target="_blank" rel="noopener">WindBorne Systems</a></h3>
+          <span class="mono">Aug 2025 – present</span>
+        </div>
         <p class="small">Building the boring part of the planetary nervous system</p>
       </section>
-      <section id="pact" data-role="pact" tabindex="0">
-        <h2>Product Designer <span class="subtle">at</span> <a class="accent" href="https://marriagepact.com/" target="_blank" rel="noopener">Marriage Pact</a></h2>
-        <p class="small">Helped 200k people find a soulmate, or at least a good story</p>
-      </section>
-      <details data-role="maker">
-        <summary><h2>Maker of Things <span class="subtle">at</span> Various Places</h2><span class="mark" aria-hidden="true">+</span></summary>
-        <ul class="inside small">
-          <li id="articles"><span>Wrote articles <span class="subtle">at</span> <b>Stanford Alumni Association</b></span></li>
-          <li><span>Built a robotic tadpole <span class="subtle">at the</span> <b>Laboratory of Organismal Biology</b></span></li>
-          <li><span>Designed clothes <span class="subtle">for the</span> <b>Stanford Student Store</b></span></li>
-          <li><span>Made lattes <span class="subtle">at</span> <b>Starbucks Coffee</b></span></li>
-          <li><span>Made memories driving <span class="subtle">for</span> <b>Stanford 5SURE</b></span></li>
+    </section>
+    <section class="work" aria-labelledby="previously">
+      <h2 class="period" id="previously">Previously</h2>
+      <section>
+        <h3>WindBorne Systems</h3>
+        <ul class="history" aria-label="Previous roles at WindBorne Systems">
+          <li class="role-row"><span class="role-title">Head of Operations</span><span class="mono">May 2025 – Aug 2025</span></li>
+          <li class="role-row"><span class="role-title">Flight Operations Lead</span><span class="mono">Apr 2024 – May 2025</span></li>
+          <li class="role-row"><span class="role-title">Product Designer</span><span class="mono">Sep 2023 – Nov 2024</span></li>
         </ul>
-      </details>
+      </section>
+      <section id="pact" data-role="pact" tabindex="0">
+        <h3><a class="accent" href="https://marriagepact.com/" target="_blank" rel="noopener">Marriage Pact</a></h3>
+        <ul class="history" aria-label="Previous roles at Marriage Pact">
+          <li>
+            <div class="role-row"><span class="role-title">Product Designer</span><span class="mono">Apr 2021 – Aug 2023</span></div>
+            <p class="small">Helped 200k people find a soulmate, or at least a good story</p>
+          </li>
+          <li class="role-row"><span class="role-title">Launch Team Project Manager</span><span class="mono">Oct 2020 – Mar 2021</span></li>
+        </ul>
+      </section>
       <section data-role="student" tabindex="0">
-        <h2>Student <span class="subtle">at</span> <a class="accent" href="https://www.stanford.edu/" target="_blank" rel="noopener">Stanford University</a></h2>
+        <h3>Student <span class="subtle">at</span> <a class="accent" href="https://www.stanford.edu/" target="_blank" rel="noopener">Stanford University</a></h3>
         <p class="small">B.S. Design</p>
       </section>
       <details id="writer" data-role="writer">
-        <summary><h2>Moderately Successful Young Writer™</h2><span class="mark" aria-hidden="true">+</span></summary>
+        <summary><h3>Moderately Successful Young Writer™</h3><span class="mark" aria-hidden="true">+</span></summary>
         <ul class="inside small">
           <li><b>Presidential Scholar of the Arts</b><span class="mono">2017</span></li>
           <li><b>YoungArts Finalist</b><span class="mono">2017</span></li>
@@ -157,50 +167,18 @@
           <li><b>First Place in the Columbia College Young Writer’s Competition</b><span class="mono">2016</span></li>
         </ul>
       </details>
-    </div>
+    </section>
     <hr>
     <p class="small"><a class="plain" href="../">← Back to the sky</a></p>
   </main>
   <script>
-    const topics = document.querySelectorAll(".topic");
-    let hovered = null;
-    let focused = null;
-    function highlightTopic() {
-      const active = hovered || focused;
-      document.querySelectorAll(".related").forEach(entry => entry.classList.remove("related"));
-      for (const topic of topics) topic.classList.toggle("active", topic === active);
-      if (active) {
-        for (const id of active.getAttribute("aria-controls").split(" ")) {
-          document.getElementById(id).classList.add("related");
-        }
-      }
-    }
-    for (const topic of topics) {
-      topic.addEventListener("pointerenter", event => {
-        if (event.pointerType === "touch") return;
-        hovered = topic;
-        highlightTopic();
-      });
-      topic.addEventListener("pointerleave", () => { hovered = null; highlightTopic(); });
-      topic.addEventListener("focus", () => { focused = topic; hovered = null; highlightTopic(); });
-      topic.addEventListener("blur", () => { focused = null; highlightTopic(); });
-      topic.addEventListener("click", () => {
-        topic.focus();
-        focused = topic;
-        highlightTopic();
-      });
-    }
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") { hovered = focused = null; highlightTopic(); }
-    });
-
     // print everything, including the folded entries
     (() => { let shut = []; addEventListener("beforeprint", () => { shut = [...document.querySelectorAll("details:not([open])")]; shut.forEach((d) => (d.open = true)); });
       addEventListener("afterprint", () => { shut.forEach((d) => (d.open = false)); shut = []; }); })();
   </script>
   <script type="module">
     // each role dresses the 3D me; she spins once on her lazy susan and comes back changed.
-    // The two folded entries follow her: open exactly while their figure is the one on the turntable.
+    // The writing entry opens while its figure is on the turntable.
     const stage = document.getElementById("stage"), roles = [...document.querySelectorAll("[data-role]")];
     try {
       const { mountAvatar } = await import("./avatar.js");
