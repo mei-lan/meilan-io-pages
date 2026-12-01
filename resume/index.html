@@ -42,6 +42,8 @@
     main { position: relative; z-index: 1; max-width: 580px; padding: 40px; }
     h1 { margin: 0; color: var(--title); font: 400 clamp(24px, 3vw, 32px)/1.25 var(--serif); }
     p { margin: 8px 0 0; color: var(--heading); }
+    .org { color: var(--accent); text-decoration: none; }
+    .org::after { content: "\00a0↗" / ""; font-size: .75em; }
     .back { display: inline-block; margin-top: 40px; font: 500 15px/22px var(--sans); color: var(--body); text-decoration: none; }
     .back:hover { color: var(--accent); }
 
@@ -76,8 +78,8 @@
   </nav>
   <div class="stage" id="stage"><canvas id="me" role="img" aria-label="A small 3D Mei-Lan on a turntable"></canvas></div>
   <main>
-    <h1>Currently COO @ WindBorne</h1>
-    <p>Previously Marriage Pact, Stanford</p>
+    <h1>Currently COO @ <a class="org" href="https://windbornesystems.com/" target="_blank" rel="noopener">WindBorne</a></h1>
+    <p>Previously <a class="org" href="https://marriagepact.com/" target="_blank" rel="noopener">Marriage Pact</a>, <a class="org" href="https://www.stanford.edu/" target="_blank" rel="noopener">Stanford</a></p>
     <a class="back" href="../">← Back to the sky</a>
   </main>
   <script type="module">
