@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>People I’ve Been · Mei-Lan Steimle</title>
-  <meta name="description" content="I make things humans can use to understand themselves, each other, and the world.">
+  <meta name="description" content="Currently COO @ WindBorne. Previously Marriage Pact, Stanford.">
   <meta property="og:title" content="People I’ve Been · Mei-Lan Steimle">
-  <meta property="og:description" content="I make things humans can use to understand themselves, each other, and the world.">
+  <meta property="og:description" content="Currently COO @ WindBorne. Previously Marriage Pact, Stanford.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://meilan.io/resume/">
   <link rel="icon" href="../favicon.ico">
@@ -39,57 +39,17 @@
       background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
     @keyframes appear { to { opacity: 1; } }
 
-    main { display: flex; flex-direction: column; align-items: flex-start; gap: 40px; align-self: stretch; padding: 32px 40px 60px; opacity: 0; animation: appear .3s ease .5s forwards; }
-    main > * { width: 100%; max-width: 500px; }
-    p { margin: 0; }
-    .large { letter-spacing: -.1px; text-wrap: pretty; }
-    h1 { margin: 0 0 16px; color: var(--title); font: 400 clamp(30px, 4vw, 40px)/1.1 var(--serif); }
-    .period { margin: 0; font: 500 15px/22px var(--sans); color: var(--accent); }
-    .intro p + p { margin-top: 8px; }
-    .role-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 12px; }
-    .history { list-style: none; padding: 0; margin: 12px 0 0; }
-    .history > li { border-top: 1px solid var(--border); padding: 10px 0; }
-    .history > li:last-child { padding-bottom: 0; }
-    .history .role-title { font: 500 17px/24px var(--sans); color: var(--title); }
-    .history .small { margin-top: 3px; }
-    hr { margin: 0; border: 0; border-top: 1px solid var(--border); }
-    .period + section { margin-top: -16px; }
-    .work { display: flex; flex-direction: column; gap: 32px; }
-    h3 { margin: 0; font: 500 18px/24px var(--sans); color: var(--heading); }
-    .subtle { color: var(--body); }
-    .small { font-size: 15px; line-height: 22px; letter-spacing: -.1px; color: var(--body); }
-    .mono { font: 13px/22px var(--mono); color: var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-    a { color: inherit; text-decoration: none; font-family: var(--sans); font-weight: 500; }
-    a::after { content: "\00a0↗"; }
-    a:hover { background: var(--hover); border-bottom: 1.5px dotted; }
-    a.accent { color: var(--accent); }
-    a.accent:hover { background: var(--accent); color: var(--on-accent); border-bottom: 0; }
-    a.plain::after { content: none; }
-    :focus-visible { outline: 1px solid var(--title); outline-offset: 4px; border-radius: 2px; }
-
-    /* the folded writing entry */
-    details > summary { list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 6px 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    details > summary::-webkit-details-marker { display: none; }
-    summary .mark { font: 15px/24px var(--mono); color: var(--body); transition: transform .2s ease, color .2s ease; }
-    summary:hover h3 { background: var(--hover); }
-    summary:hover .mark { color: var(--accent); }
-    details[open] > summary .mark { transform: rotate(45deg); }
-    .inside { list-style: none; margin: 10px 0 0; padding: 0 0 0 14px; border-left: 1px solid var(--border); display: grid; gap: 6px; }
-    .inside li { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
-    .inside b { font-weight: 400; color: var(--heading); }
+    main { position: relative; z-index: 1; max-width: 580px; padding: 40px; }
+    h1 { margin: 0; color: var(--title); font: 400 clamp(24px, 3vw, 32px)/1.25 var(--serif); }
+    p { margin: 8px 0 0; color: var(--heading); }
+    .back { display: inline-block; margin-top: 40px; font: 500 15px/22px var(--sans); color: var(--body); text-decoration: none; }
+    .back:hover { color: var(--accent); }
 
     /* the little 3D me: beside the list on wide screens, pinned above it on narrow ones */
     .stage { position: fixed; z-index: 0; top: 0; right: 0; bottom: 0; left: min(580px, 46vw); opacity: 0; animation: appear .6s ease .6s forwards; }
     .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; outline-offset: -6px; -webkit-tap-highlight-color: transparent; }
     .stage canvas:active { cursor: grabbing; }
     .stage.off { display: none; }
-    main { position: relative; z-index: 1; max-width: 580px; }
-    [data-role] { position: relative; cursor: pointer; }
-    [data-role]::before { content: ""; position: absolute; left: -16px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(.4); transition: opacity .25s ease, transform .25s ease; }
-    [data-role].on::before { opacity: 1; transform: none; }
-    [data-role].on h3 { color: var(--title); }
-    section[data-role]:hover h3 { color: var(--title); }
     @media (max-width: 860px) {
       .stage { position: sticky; top: 0; left: 0; z-index: 5; align-self: stretch; height: 44dvh; min-height: 290px; max-height: 470px;
         background: linear-gradient(var(--bg) 84%, rgba(38, 43, 64, 0)); }
@@ -98,14 +58,12 @@
 
     @media (max-width: 560px) {
       main { padding: 28px 24px 56px; }
-      .role-row { flex-direction: column; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } }
     @media print {
       :root { --bg: #fff; --main: 0, 0, 0; --accent: #000; }
-      .glow, body::before, summary .mark, .stage, [data-role]::before { display: none; }
-      main { padding: 16px 0 0; gap: 20px; opacity: 1; animation: none; }
-      .work { gap: 16px; } a::after { content: none; }
+      .glow, body::before, .stage, .back { display: none; }
+      main { padding: 0; }
     }
   </style>
   <link rel="stylesheet" href="../section-nav.css">
@@ -118,85 +76,18 @@
   </nav>
   <div class="stage" id="stage"><canvas id="me" role="img" aria-label="A small 3D Mei-Lan on a turntable"></canvas></div>
   <main>
-    <div class="intro large">
-      <h1>People I’ve Been</h1>
-      <p>Hi, I’m Mei-Lan.</p>
-      <p>I make things humans can use to understand themselves, each other, and the world.</p>
-    </div>
-    <hr>
-    <section class="work" aria-labelledby="currently">
-      <h2 class="period" id="currently">Currently</h2>
-      <section id="windborne" data-role="coo" tabindex="0">
-        <div class="role-row">
-          <h3>COO <span class="subtle">at</span> <a class="accent" href="https://windbornesystems.com/" target="_blank" rel="noopener">WindBorne Systems</a></h3>
-          <span class="mono">Aug 2025 – present</span>
-        </div>
-        <p class="small">Building the boring part of the planetary nervous system</p>
-      </section>
-    </section>
-    <section class="work" aria-labelledby="previously">
-      <h2 class="period" id="previously">Previously</h2>
-      <section>
-        <h3>WindBorne Systems</h3>
-        <ul class="history" aria-label="Previous roles at WindBorne Systems">
-          <li class="role-row"><span class="role-title">Head of Operations</span><span class="mono">May 2025 – Aug 2025</span></li>
-          <li class="role-row"><span class="role-title">Flight Operations Lead</span><span class="mono">Apr 2024 – May 2025</span></li>
-          <li class="role-row"><span class="role-title">Product Designer</span><span class="mono">Sep 2023 – Nov 2024</span></li>
-        </ul>
-      </section>
-      <section id="pact" data-role="pact" tabindex="0">
-        <h3><a class="accent" href="https://marriagepact.com/" target="_blank" rel="noopener">Marriage Pact</a></h3>
-        <ul class="history" aria-label="Previous roles at Marriage Pact">
-          <li>
-            <div class="role-row"><span class="role-title">Product Designer</span><span class="mono">Apr 2021 – Aug 2023</span></div>
-            <p class="small">Helped 200k people find a soulmate, or at least a good story</p>
-          </li>
-          <li class="role-row"><span class="role-title">Launch Team Project Manager</span><span class="mono">Oct 2020 – Mar 2021</span></li>
-        </ul>
-      </section>
-      <section data-role="student" tabindex="0">
-        <h3>Student <span class="subtle">at</span> <a class="accent" href="https://www.stanford.edu/" target="_blank" rel="noopener">Stanford University</a></h3>
-        <p class="small">B.S. Design</p>
-      </section>
-      <details id="writer" data-role="writer">
-        <summary><h3>Moderately Successful Young Writer™</h3><span class="mark" aria-hidden="true">+</span></summary>
-        <ul class="inside small">
-          <li><b>Presidential Scholar of the Arts</b><span class="mono">2017</span></li>
-          <li><b>YoungArts Finalist</b><span class="mono">2017</span></li>
-          <li><b>Scholastic Art and Writing National Gold Medalist</b><span class="mono">2016</span></li>
-          <li><b>First Place in the Columbia College Young Writer’s Competition</b><span class="mono">2016</span></li>
-        </ul>
-      </details>
-    </section>
-    <hr>
-    <p class="small"><a class="plain" href="../">← Back to the sky</a></p>
+    <h1>Currently COO @ WindBorne</h1>
+    <p>Previously Marriage Pact, Stanford</p>
+    <a class="back" href="../">← Back to the sky</a>
   </main>
-  <script>
-    // print everything, including the folded entries
-    (() => { let shut = []; addEventListener("beforeprint", () => { shut = [...document.querySelectorAll("details:not([open])")]; shut.forEach((d) => (d.open = true)); });
-      addEventListener("afterprint", () => { shut.forEach((d) => (d.open = false)); shut = []; }); })();
-  </script>
   <script type="module">
-    // each role dresses the 3D me; she spins once on her lazy susan and comes back changed.
-    // The writing entry opens while its figure is on the turntable.
-    const stage = document.getElementById("stage"), roles = [...document.querySelectorAll("[data-role]")];
     try {
       const { mountAvatar } = await import("./avatar.js");
-      let current = null, printing = false;
-      addEventListener("beforeprint", () => (printing = true)); addEventListener("afterprint", () => (printing = false));
-      const me = mountAvatar(document.getElementById("me"), { onChange: (id) => { current = id;
-        for (const el of roles) { const on = el.dataset.role === id; el.classList.toggle("on", on); if (el.tagName === "DETAILS") el.open = on; } } });
-      window.__me = me;
-      for (const el of roles) {
-        const role = el.dataset.role;
-        el.addEventListener("click", () => me.select(role));
-        if (el.tagName === "SECTION") el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); me.select(role); } });
-        else {
-          el.querySelector("summary").addEventListener("click", (e) => e.preventDefault()); // a click picks the figure; the figure opens the entry
-          el.addEventListener("toggle", () => { if (printing) return; if (el.open && current !== role) me.select(role); else if (!el.open && current === role) el.open = true; }); // any other way in or out
-        }
-      }
-    } catch (err) { stage.classList.add("off"); console.warn("3D avatar unavailable:", err); }
+      mountAvatar(document.getElementById("me"), { start: "coo" });
+    } catch (err) {
+      document.getElementById("stage").classList.add("off");
+      console.warn("3D avatar unavailable:", err);
+    }
   </script>
 </body>
 </html>
