@@ -3,13 +3,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap">
 <style>
-  /* Layout: a grid of tiny sprite scenes standing on one flat colour band, each with a white map label (same kit as the resume page). */
+  /* Layout: a grid of tiny sprite scenes standing on a shared backdrop, each with a white map label (same kit as the resume page). */
   :root {
     --ink: #1d2a3a;
     --soft: rgba(29, 42, 58, .68);
     --card: rgba(255, 255, 255, .92);
     --hair: rgba(29, 42, 58, .14);
-    --band: #9793d2;
+    --checker: repeating-conic-gradient(#edf0f5 0 25%, #fff 0 50%) 0 0 / 24px 24px;
+    --band: var(--checker);
     --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --u: 6px; /* one art pixel */
     color-scheme: light;
@@ -27,6 +28,11 @@
   .swatches button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; cursor: pointer; background: var(--c); box-shadow: inset 0 0 0 1px var(--hair); }
   .swatches button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px #fff; }
   .swatches button:focus-visible, .scene:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  #swatches, .colors { flex-wrap: wrap; }
+  .colors { display: flex; gap: 8px; }
+  #band-transparent { width: auto; background: #fff; display: flex; align-items: center; gap: 6px; padding: 0 8px; font: 12px var(--mono); color: inherit; }
+  #band-transparent::before { content: ""; width: 16px; height: 16px; background: var(--checker); background-size: 8px 8px; box-shadow: inset 0 0 0 1px var(--hair); }
+  @media (max-width: 480px) { #swatches { max-width: 220px; } }
   .creator { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 14px; margin-bottom: 12px; }
   .creator .scene { background: var(--band); transition: background-color .2s; }
   .creator .scene canvas { aspect-ratio: 44 / 24; }
@@ -52,7 +58,7 @@
            padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   .sheet .card { background: #fff; display: grid; gap: 12px; justify-items: center; padding: 14px; width: min(100%, 320px); }
   .sheet img { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
-  .sheet img.clear { background: repeating-conic-gradient(#e9ebf0 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  .sheet img.clear { background: var(--checker); }
   .sheet p { margin: 0; text-align: center; color: var(--soft); font-size: 13px; text-wrap: balance; }
   .sheet .go { background: var(--ink); color: #fff; }
   h2 { font-size: 15px; font-weight: 500; margin: 0; }
@@ -76,7 +82,11 @@
   </section>
   <header class="card intro">
     <div><p>Tap a take to replay it.</p><p id="save-note" role="status" hidden>Saving isn't available in this app. Open this page in a browser on a computer.</p></div>
-    <div class="swatches" id="swatches"><span>Backdrop</span></div>
+    <div class="swatches" id="swatches" role="group" aria-label="GIF backdrop">
+      <span>Backdrop</span>
+      <button type="button" id="band-transparent" aria-pressed="true">Transparent</button>
+      <div class="colors"></div>
+    </div>
   </header>
   <ol class="takes" id="takes"></ol>
 </div>
@@ -667,9 +677,11 @@ takes.innerHTML = TAKES.map(([id, name], i) => { const h = H + (SCENES[id].pad |
     <button class="scene" data-scene="${id}" aria-label="${k}, ${name}. Tap to replay."><canvas width="${W}" height="${h}" style="aspect-ratio:${W}/${h}"></canvas></button>
     <div class="card label"><h2><b>${k}</b>${name}</h2><button type="button" class="save" id="save-${id}" data-save="${id}" aria-label="Save ${name} as a GIF" hidden>Save GIF</button></div>
   </li>`; }).join("");
-swatches.insertAdjacentHTML("beforeend", BANDS.map(([name, c], i) => `<button type="button" id="band-${name.toLowerCase()}" style="--c:${c}" aria-label="${name} backdrop" title="${name}" aria-pressed="${name === "Dusk"}"></button>`).join(""));
+let backdrop = null;
+swatches.querySelector(".colors").innerHTML = BANDS.map(([name, c]) => `<button type="button" id="band-${name.toLowerCase()}" style="--c:${c}" aria-label="${name} backdrop" title="${name}" aria-pressed="false"></button>`).join("");
 swatches.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
-  document.documentElement.style.setProperty("--band", b.style.getPropertyValue("--c"));
+  backdrop = b.style.getPropertyValue("--c") || null;
+  document.documentElement.style.setProperty("--band", backdrop || "var(--checker)");
   swatches.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === b)); });
 
 /* ---------- saving a take as a GIF ---------- */
@@ -684,29 +696,39 @@ function lzw(min, idx, out) { // GIF's LZW, written out in sub-blocks of up to 2
     p = c; }
   emit(p); emit(eoi); if (bits) block.push(cur & 255); if (block.length) out.push(block.length, ...block); out.push(0);
 }
-function encodeGif(frames, w, h, pal, delay) { // frames: palette indexes, one byte a pixel; delay in hundredths of a second
+function encodeGif(frames, w, h, pal, delay, transparent) { // frames: palette indexes, one byte a pixel; delay in hundredths of a second
   let bits = 2; while (1 << bits < pal.length) bits++;
   const out = [71, 73, 70, 56, 57, 97], u16 = (v) => out.push(v & 255, v >> 8);
   u16(w); u16(h); out.push(0xf0 | (bits - 1), 0, 0);
   for (let i = 0; i < 1 << bits; i++) out.push(...(pal[i] || [0, 0, 0]));
   out.push(0x21, 0xff, 11, ...[..."NETSCAPE2.0"].map((c) => c.charCodeAt(0)), 3, 1, 0, 0, 0); // loop forever
-  for (const idx of frames) { out.push(0x21, 0xf9, 4, 0); u16(delay); out.push(0, 0, 0x2c); u16(0); u16(0); u16(w); u16(h); out.push(0, bits); lzw(bits, idx, out); }
+  // Restore the background after each frame (disposal 2) and mark index 0 transparent.
+  const flags = transparent ? (2 << 2) | 1 : 0;
+  for (const idx of frames) { out.push(0x21, 0xf9, 4, flags); u16(delay); out.push(0, 0, 0x2c); u16(0); u16(0); u16(w); u16(h); out.push(0, bits); lzw(bits, idx, out); }
   out.push(0x3b); return new Uint8Array(out);
 }
 // one loop of a take on the current backdrop: a beat of idle, the move, a beat of idle, at 6 screen pixels per art pixel
 function makeGif(id) {
   const def = SCENES[id], S = 6, step = 70, lead = 8, h = H + (def.pad || 0), n = lead + Math.ceil(def.dur / step) + lead, cv = document.createElement("canvas"); cv.width = W; cv.height = h;
-  const ctx = cv.getContext("2d", { willReadFrequently: true }), g = G(ctx), st = {}, pal = [], seen = new Map(), frames = [], band = getComputedStyle(document.documentElement).getPropertyValue("--band").trim() || "#9793d2";
+  const ctx = cv.getContext("2d", { willReadFrequently: true }), g = G(ctx), st = {}, seen = new Map(), frames = [];
+  const transparent = !backdrop, pal = transparent ? [[0, 0, 0]] : [];
   for (let k = 0; k < n; k++) {
     if (k === n - lead && def.done) def.done(st);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = band; ctx.fillRect(0, 0, W, h); ctx.translate(0, def.pad || 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (transparent) ctx.clearRect(0, 0, W, h);
+    else { ctx.fillStyle = backdrop; ctx.fillRect(0, 0, W, h); }
+    ctx.translate(0, def.pad || 0);
     def.draw(g, 1000 + k * step, k < lead || k >= n - lead ? -1 : (k - lead) * step, st);
     const px = ctx.getImageData(0, 0, W, h).data, idx = new Uint8Array(W * S * h * S);
-    for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, rgb = [px[o], px[o + 1], px[o + 2]], key = rgb[0] << 16 | rgb[1] << 8 | rgb[2]; let c = seen.get(key);
-      if (c === undefined) { if (pal.length < 256) c = pal.push(rgb) - 1; else { let best = 1e9; pal.forEach((q, i) => { const d = (q[0] - rgb[0]) ** 2 + (q[1] - rgb[1]) ** 2 + (q[2] - rgb[2]) ** 2; if (d < best) { best = d; c = i; } }); } seen.set(key, c); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
+      const o = (y * W + x) * 4;
+      // GIF has binary alpha. Leave empty pixels and faint shadows at index 0.
+      if (transparent && px[o + 3] < 128) continue;
+      const rgb = [px[o], px[o + 1], px[o + 2]], key = rgb[0] << 16 | rgb[1] << 8 | rgb[2]; let c = seen.get(key);
+      if (c === undefined) { if (pal.length < 256) c = pal.push(rgb) - 1; else { let best = 1e9; pal.forEach((q, i) => { if (transparent && i === 0) return; const d = (q[0] - rgb[0]) ** 2 + (q[1] - rgb[1]) ** 2 + (q[2] - rgb[2]) ** 2; if (d < best) { best = d; c = i; } }); } seen.set(key, c); }
       for (let dy = 0; dy < S; dy++) { const at = ((y * S + dy) * W + x) * S; idx.fill(c, at, at + S); } }
     frames.push(idx); }
-  return encodeGif(frames, W * S, h * S, pal, step / 10);
+  return encodeGif(frames, W * S, h * S, pal, step / 10, transparent);
 }
 // A still of each take's best moment, with no backdrop, for iPhone stickers
 const STILL = { skip: 140, waddle: 420, dance: 1050, twirl: 0, coin: 150, jump: 700, drop: 1060, sneeze: 700, boop: 1400, type: 1200, think: 2500, nap: -1, float: 1700, trot: 400, patrol: 600, typeS: 1200, bug: 800 };
@@ -729,7 +751,7 @@ const sheet = document.getElementById("sheet"), sheetImg = document.getElementBy
 let held = null; // { name, from, gif: { file, url }, sticker }
 const canShare = (file) => { try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; } };
 function showKind(kind) { const f = held[kind]; held.kind = kind;
-  sheetImg.src = f.url; sheetImg.alt = `${held.name}, ${kind === "gif" ? "animated" : "sticker with no background"}`; sheetImg.classList.toggle("clear", kind === "sticker");
+  sheetImg.src = f.url; sheetImg.alt = `${held.name}, ${kind === "gif" ? "animated" : "sticker with no background"}`; sheetImg.classList.toggle("clear", kind === "sticker" || !backdrop);
   document.getElementById("sheet-hint").textContent = kind === "gif" ? "Touch and hold the picture, then choose Save to Photos." : "Touch and hold the picture and choose Save to Photos. Then open it in Photos, touch and hold the rider, and choose Add Sticker.";
   sheetKind.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind));
   sheetGo.hidden = !(downloads || canShare(f.file)); }
