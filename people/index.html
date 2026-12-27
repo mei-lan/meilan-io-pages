@@ -1,0 +1,1064 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>People I’ve Been · Mei-Lan Steimle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap">
+<style>
+  /* Layout: one picture. x = time, y = how high each job sat. Zooming into a chapter stretches that stretch of the
+     timeline sideways across the screen; heights and stop markers never move, and each stop's tiny scene grows out of its marker. */
+  :root {
+    --ink: #1d2a3a;
+    --soft: rgba(29, 42, 58, .72);
+    --paper: #fbf8f4;
+    --card: rgba(255, 255, 255, .95);
+    --hair: rgba(29, 42, 58, .38);
+    --night: #1d2a3a;
+    --star: #eef1ff;
+    --gold: #f2bb45;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --p: 4px;   /* one art pixel, the same at every zoom */
+    --lw: 200px; /* widest a stop label may be at the current zoom */
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; background: var(--night); color: var(--ink); font: 14px/1.4 var(--mono); }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .card { background: var(--card); border-radius: 6px; box-shadow: 0 0 0 1px var(--hair), 0 2px 0 rgba(29, 42, 58, .2); }
+  h1, h2, h3, p, dl, dd, ol { margin: 0; padding: 0; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  /* top bar */
+  .bar[class] { display: none; } /* no top section: the picture is the whole page */
+  .bar { position: relative; z-index: 8; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; background: var(--paper);
+         padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1 { font-size: 16px; letter-spacing: .14em; text-transform: uppercase; }
+  .bar p { color: var(--soft); font-size: 13px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; line-height: 1.8; }
+  .tabs button, .tabs a, .now button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-decoration: none; border-bottom: 1px dotted currentColor; white-space: nowrap; }
+  .tabs button.on { border-bottom-style: solid; font-weight: 700; }
+  .tabs button:hover, .tabs a:hover, .now button:hover { border-bottom-style: solid; }
+
+  /* the picture */
+  .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--night); }
+  .view { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .view[data-at="map"] { cursor: zoom-in; }
+  .view.dragging { cursor: grabbing; }
+  #land, #sky, #aura { position: absolute; left: 0; bottom: 30px; }
+  #sky { z-index: 3; pointer-events: none; }
+  #aura { z-index: 1; pointer-events: none; }
+  .chap { position: absolute; z-index: 4; left: 0; top: 14px; appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: zoom-in; }
+  .chap small { display: block; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+  .chap strong { display: block; font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: .14em; text-transform: uppercase; text-wrap: balance; }
+  .chap span { display: block; margin-top: 2px; font-size: 12px; color: var(--soft); }
+  [data-at="map"] .chap:hover strong, [data-at="map"] .chap:focus-visible strong { text-decoration: underline dotted 2px; text-underline-offset: 6px; }
+  [data-at="chapter"] .chap { cursor: default; pointer-events: none; }
+  .node { display: none; position: absolute; z-index: 1; left: 0; top: 0; width: 12px; height: 12px; padding: 0; border: 0; border-radius: 0; background: #fff; box-shadow: inset 0 0 0 3px var(--ink); cursor: zoom-in; }
+  .node::after { content: ""; position: absolute; inset: -7px; }
+  [data-at="map"] .node:hover, [data-at="map"] .node:focus-visible, .node.at { background: var(--gold); }
+  [data-at="chapter"] .node { pointer-events: none; }
+  .range { position: absolute; z-index: 1; left: 0; top: 0; width: max-content; pointer-events: none; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: rgba(251, 248, 244, .86); }
+  .later { position: absolute; z-index: 1; left: 0; top: 52px; writing-mode: vertical-rl; pointer-events: none; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--star); }
+  .tip { position: absolute; z-index: 7; transform: translate(-50%, -100%); width: max-content; max-width: 240px; padding: 7px 11px 8px; pointer-events: none; }
+  .tip::after { content: ""; position: absolute; left: calc(50% - 5px); bottom: -5px; width: 10px; height: 10px; background: #fff; transform: rotate(45deg); box-shadow: 1px 1px 0 var(--hair); }
+  .now { position: absolute; z-index: 5; left: 0; top: 0; padding: 7px 12px 9px; width: max-content; max-width: 340px; text-align: right; cursor: default; }
+  .now.away { opacity: .2 !important; }
+  .now small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #a23c2c; }
+  .now b { display: block; font-size: 15px; font-weight: 700; }
+  .now span { display: block; font-size: 13px; color: var(--soft); white-space: nowrap; }
+  .now.tight span { white-space: normal; }
+  .now button { margin-top: 6px; font-size: 12px; }
+  .edge { position: absolute; z-index: 5; appearance: none; border: 0; font: inherit; font-size: 12px; color: var(--ink); padding: 5px 10px 6px; cursor: pointer; white-space: nowrap; }
+  .edge:hover { background: #fff; }
+  #out { right: 10px; top: 12px; cursor: zoom-out; }
+  #prev, #next { bottom: calc(42px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; padding: 0; font-size: 20px; line-height: 1; touch-action: manipulation; } /* one under each thumb */
+  #prev { left: max(12px, env(safe-area-inset-left, 0px)); } #next { right: max(12px, env(safe-area-inset-right, 0px)); }
+  #prev:disabled, #next:disabled { color: rgba(29, 42, 58, .3); cursor: default; }
+  .axis { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; height: 30px; overflow: hidden; background: var(--night); color: var(--star); font-size: 11px; letter-spacing: .08em; cursor: default; }
+  .axis span { position: absolute; left: 0; top: 0; height: 100%; padding: 9px 0 0 6px; border-left: 1px solid rgba(238, 241, 255, .5); line-height: 1.2; white-space: nowrap; }
+  .axis span.mute { color: transparent; }
+  .axis span.is-now { color: var(--gold); border-left-color: var(--gold); font-weight: 700; text-transform: uppercase; background: var(--night); }
+
+  /* each stop: a tiny scene that grows out of its marker, with a label on the ground below */
+  .scene { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; display: block; border-radius: 6px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .scene canvas { width: 100%; height: auto; }
+  .scene.hero { position: absolute; z-index: 3; left: 0; top: 0; width: calc(22 * var(--p)); }
+  .scene:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .stops { list-style: none; }
+  .stop { position: absolute; z-index: 2; left: 0; top: 0; width: calc(44 * var(--p)); }
+  .stop .scene { width: 100%; touch-action: pan-y; }
+  .label { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: var(--lw); padding: 7px 10px 8px; cursor: default; }
+  h3 { font-size: 11px; line-height: 1.35; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 3px; text-wrap: balance; }
+  dl > div { margin-top: 3px; }
+  dt { font-size: 14px; font-weight: 500; line-height: 1.3; }
+  dd { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .list dt, .list dd { display: inline; }
+  .list > div { margin-top: 2px; line-height: 1.3; }
+  .list dt { font-size: 13px; }
+  .list dd { white-space: nowrap; }
+</style>
+
+<link rel="stylesheet" href="../section-nav.css">
+<style>.section-nav { flex: none; }</style>
+<nav class="section-nav" aria-label="Main">
+    <a href="../resume/">Who is this?</a>
+    <a href="../people/" aria-current="page">People I’ve Been</a>
+    <a href="../projects/">dumb projects</a>
+</nav>
+<header class="bar">
+  <div>
+    <h1>Mei-Lan Steimle</h1>
+    <p>Work history, 2016 to now. <span id="hint">Click a chapter to zoom in.</span></p>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Jump to"></nav>
+</header>
+
+<main class="stage">
+  <div class="view" id="view" data-at="map">
+    <canvas id="land" aria-hidden="true"></canvas>
+    <div id="chaps"></div>
+    <span class="range" aria-hidden="true">The Marriage Pact</span>
+    <span class="range" aria-hidden="true">WindBorne Systems</span>
+    <span class="range" aria-hidden="true">Stanford University</span>
+    <ol class="stops" id="stops"></ol>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="aura" aria-hidden="true"></canvas>
+    <div id="nodes"></div>
+    <button class="scene hero" id="hero" data-scene="hero" aria-label="Mei-Lan at the summit. Click to make her jump."><canvas width="22" height="24"></canvas></button>
+    <div class="card now" id="now"></div>
+    <div class="card tip" id="tip" hidden></div>
+    <button type="button" class="card edge" id="out" hidden>Zoom out</button>
+    <button type="button" class="card edge" id="prev" aria-label="Previous stop">←</button>
+    <button type="button" class="card edge" id="next" aria-label="Next stop">→</button>
+    <div class="axis" id="axis" aria-hidden="true"></div>
+  </div>
+</main>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------- the story ---------- */
+// Every stop is an island. spans = when it was happening (its width on the timeline); h = how high it stands (0 to 100, my read of seniority);
+// at = the moment on its own island where its scene stands (no two scenes share a spot); c = its colour.
+const mo = (y, m) => y + (m - .5) / 12; // months count from their middle, so "Jun – Sep" is three months wide
+const NOW = Math.max(mo(2026, 11), new Date().getFullYear() + (new Date().getMonth() + .5) / 12);
+const CHAPTERS = [
+  { id: "origins", n: 1, name: "Moderately successful child", note: "", stops: [
+    { scene: "child", spans: [[mo(2016, 10), mo(2017, 5)]], at: mo(2017, 1.5), h: 10, c: "#c9705c", org: "High school", roles: [["Awards, and a Tumblr", "2014 – 2017"]], does: "relive it", subs: [ // a small platform, not drawn to scale; the scene on it keeps changing
+      { list: true, org: "Photo and video journalism", roles: [["NFPW Sports Photo, First Place", "2014"], ["NFPW Video Feature, First Place", "2016"]] },
+      { list: true, org: "Writing awards", roles: [["Scholastic Silver Medal", "2014"], ["Scholastic Silver Medal", "2015"], ["Scholastic Gold Medal", "2016"], ["Young Writers Competition, First Place", "2016"]] },
+      { list: true, org: "Tumblr", roles: [["Moderately successful Myers-Briggs blog", ""]] },
+      { list: true, org: "National arts honors", roles: [["YoungArts Finalist, Short Story", "2017"], ["Presidential Scholar of the Arts", "2017"]] } ] },
+  ]},
+  { id: "side-quests", n: 2, name: "Side quests", note: "Stanford, and four detours", stops: [
+    { scene: "stanford", spans: [[mo(2017, 9), mo(2020, 3)], [mo(2020, 9), mo(2021, 3)]], at: mo(2017, 11), h: 9, c: "#9b3b3b", org: "Stanford University", roles: [["Started B.S. Design: AI & Digital", "Sep 2017"]], does: "ride the board" },
+    { scene: "ssi", spans: [[mo(2017, 12), mo(2019, 2)]], at: mo(2018, 6), h: 24, c: "#94a35a", org: "Stanford Student Space Initiative", roles: [["Operations Lead", "Dec 2017 – Feb 2019"]], does: "launch the rocket" },
+    { scene: "bloom", spans: [[mo(2018, 9), mo(2018, 12)]], at: mo(2018, 10.5), h: 13, c: "#6b7b3f", org: "Superbloom Games", roles: [["Best Narrative, 2K Games", "Dec 2018"]], does: "grow a superbloom" }, // three months is my guess at the build; only the award date is known
+    { scene: "sse", spans: [[mo(2019, 6), mo(2021, 5)]], at: mo(2019, 11), h: 28, c: "#b9c487", org: "Stanford Student Enterprises", roles: [["Design Manager", "Jun 2019 – May 2021"], ["Marketing Manager", "Jun 2019 – May 2021"]], does: "draw a shirt" },
+    { scene: "lab", spans: [[mo(2020, 8), mo(2021, 8)]], at: mo(2020, 10.4), h: 26, c: "#a5b26d", org: "Stanford University · Laboratory of Organismal Biology", roles: [["Research Assistant", "Aug 2020 – Aug 2021"]], does: "test the robot tadpole" },
+  ]},
+  { id: "real-jobs", n: 3, name: "Real jobs", note: "the climb", stops: [
+    { scene: "pact", spans: [[mo(2020, 10), mo(2021, 3)]], at: mo(2021, 1.1), h: 34, c: "#b0718a", org: "The Marriage Pact", roles: [["Launch Team Project Manager", "Oct 2020 – Mar 2021"]], does: "send the letters" },
+    { scene: "match", spans: [[mo(2021, 4), mo(2023, 8)]], at: mo(2022, 4), h: 42, c: "#c08a9f", org: "The Marriage Pact", roles: [["Product Designer", "Apr 2021 – Aug 2023"]], does: "design the screen" },
+    { scene: "paypal", spans: [[mo(2021, 6), mo(2021, 9)]], at: mo(2021, 7.5), h: 38, c: "#2c5f86", org: "PayPal", roles: [["Product Design Intern", "Jun 2021 – Sep 2021"]], does: "send a coin" },
+    { scene: "grad", spans: [[mo(2023, 1), mo(2023, 6)]], at: mo(2023, 3.5), h: 9, c: "#9b3b3b", org: "Stanford University", roles: [["Graduated, B.S. Design: AI & Digital", "Jun 2023"]], does: "toss the cap" },
+    { scene: "wbdesign", spans: [[mo(2023, 9), mo(2024, 11)]], at: mo(2023, 12), h: 54, c: "#425b76", org: "WindBorne Systems", roles: [["Product Designer", "Sep 2023 – Nov 2024"]], does: "track a balloon" },
+    { scene: "flight", spans: [[mo(2024, 4), mo(2025, 5)]], at: mo(2024, 11), h: 70, c: "#506b87", org: "WindBorne Systems", roles: [["Flight Operations Lead", "Apr 2024 – May 2025"]], does: "launch the balloon" },
+    { scene: "ops", spans: [[mo(2025, 5), mo(2025, 8)]], at: mo(2025, 7), h: 86, c: "#5f7a96", org: "WindBorne Systems", roles: [["Head of Operations", "May 2025 – Aug 2025"]], does: "spin the globe" },
+    { scene: "coo", spans: [[mo(2025, 8), NOW]], at: mo(2026, 3), h: 100, c: "#6d88a4", org: "WindBorne Systems", roles: [["Chief Operating Officer", "Aug 2025 – present"]], does: "celebrate" },
+    { scene: "beyond", spans: [], at: NOW + 3.25 / 12, h: 112, c: "#8fa3cc", org: "???", roles: [["Who knows", ""]], does: "find out" }, // no island: a slab floating past now
+  ]},
+];
+
+/* ---------- pixels ---------- */
+const PAL = {
+  k: "#1d2a3a", h: "#5b3a30", s: "#f3c8a6", S: "#e49a86", e: "#cfeaf2",
+  r: "#cf4b35", R: "#a23c2c", b: "#2e2c3a", B: "#1f1d28",
+  w: "#fbf8f4", g: "#c9ced4", G: "#8d949e", y: "#f2bb45", o: "#e8703a",
+  n: "#5d9d5c", N: "#3f7448", u: "#4f86d8", U: "#2c5f86", V: "#234d70",
+  p: "#f2a3b5", P: "#d9768f", t: "#3fa79b", T: "#8fd3c9", a: "#c9a070", A: "#7d664a", c: "#5f93b3",
+};
+const SHADE = "rgba(29,42,58,.22)";
+const W = 44, H = 32, GY = 28, Y0 = GY - 17;
+
+let GHOST = false; const ME = { x: 0, y: 0 }; // GHOST: draw a scene without her; ME: where a scene last put her
+function G(ctx) {
+  return {
+    ctx,
+    px(x, y, c) { if (GHOST && c === "s") return; ctx.fillStyle = PAL[c] || c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); },
+    rect(x, y, w, h, c) { ctx.fillStyle = PAL[c] || c; ctx.fillRect(Math.round(x), Math.round(y), w, h); },
+    spr(rows, x, y, pal) {
+      x = Math.round(x); y = Math.round(y);
+      for (let j = 0; j < rows.length; j++) { const r = rows[j];
+        for (let i = 0; i < r.length; i++) { const ch = r[i]; if (ch === "." || ch === " ") continue;
+          ctx.fillStyle = (pal && pal[ch]) || PAL[ch]; ctx.fillRect(x + i, y + j, 1, 1); } }
+    },
+    line(x0, y0, x1, y1, c) {
+      x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+      const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+      for (;;) { this.px(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+    },
+    alpha(v, fn) { const o = ctx.globalAlpha; ctx.globalAlpha = v; fn(); ctx.globalAlpha = o; },
+    shadow(cx, w = 9, y = GY + 1) { if (GHOST) return; this.rect(cx - (w >> 1), y, w, 1, SHADE); },
+  };
+}
+
+/* ---------- me ---------- */
+const HEAD = [
+  "....hhhhh....",
+  "..hhhhhhhhh..",
+  ".hhhhhshhhhh.",
+  ".hhhssssshhh.",
+  ".hhssssssshh.",
+  ".hhskssskshh.",
+  ".hhskssskshh.",
+  "hhhSsssssShhh",
+  "hhhhssssshhhh",
+];
+const BODY = [
+  ".hh.rrbrr.hh.",
+  "hhh.rrbrr.hhh",
+  ".hh.rrbrr.hh.",
+  "....rrbrr....",
+  "...bbbbbbb...",
+  "..bbbbbbbbb..",
+];
+const LEGS = [
+  "....ss.ss....",
+  "....BB.BB....",
+  "....BB.BB....",
+];
+const ARMS = {
+  down: [[3, 9, 0], [3, 10, 0], [3, 11, 0], [3, 12, 1]],
+  out:  [[3, 9, 0], [2, 10, 0], [1, 10, 0], [0, 10, 0], [-1, 10, 1]],
+  up:   [[3, 9, 0], [2, 8, 0], [1, 7, 0], [0, 6, 1], [-1, 5, 1]],
+  high: [[3, 9, 0], [2, 8, 0], [1, 7, 0], [0, 6, 1], [0, 5, 1]],
+  hip:  [[3, 9, 0], [2, 10, 0], [2, 11, 0], [3, 12, 1]],
+};
+// o: bob, blink, L, R (screen left / right arm), pal, sleeve, body, legs, hat(g,x,y), lift (whole body offset)
+function me(g, x, y, o = {}) {
+  ME.x = x; ME.y = y; if (GHOST) return y + (o.lift || 0);
+  const P = o.pal ? Object.assign({}, PAL, o.pal) : PAL;
+  const lift = o.lift || 0, yy = y + (o.bob || 0) + lift;
+  if (o.legs !== null) g.spr(o.legs || LEGS, x, y + 15 + lift, P);
+  g.spr(o.body || BODY, x, yy + 9, P);
+  g.spr(HEAD, x, yy, P);
+  if (o.blink) { g.px(x + 4, yy + 5, P.s); g.px(x + 8, yy + 5, P.s); }
+  if (o.hat) o.hat(g, x, yy);
+  const sleeve = P[o.sleeve || "r"];
+  for (const [side, pose] of [[0, o.L || "down"], [1, o.R || "down"]]) {
+    for (const [ax, ay, hand] of ARMS[pose]) g.px(x + (side ? 12 - ax : ax), yy + ay, hand ? P.s : sleeve);
+  }
+  return yy;
+}
+const bobOf = (t) => (t % 1500 < 380 ? 1 : 0);
+const blinkOf = (t) => t % 3900 < 150;
+const ease = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/* ---------- props ---------- */
+const ROCKET = [
+  "...r...",
+  "..rrr..",
+  "..rrr..",
+  ".wwwww.",
+  ".wwwww.",
+  ".wuuuw.",
+  ".wuuuw.",
+  ".wwwww.",
+  ".rrrrr.",
+  ".wwwww.",
+  "rwwwwwr",
+  "rwwwwwr",
+  "rrGGGrr",
+  "r.....r",
+];
+const CLIP = [".GGG.", "aaaaa", "awwwa", "aGGGa", "awwwa", "aGGwa", "awwwa", "aaaaa"];
+const PENCIL = ["pp", "pp", "GG", "yy", "yy", "yy", "yy", "yy", "yy", "yy", "yy", "aa", "ak"];
+const PAGE = [
+  "wwwwwwwg.",
+  "wwwwwwwwg",
+  "wkkkkkkww",
+  "wwwwwwwww",
+  "wgggggggw",
+  "wwwwwwwww",
+  "wggggggww",
+  "wwwwwwwww",
+  "wgggggggw",
+  "wwwwwwwww",
+  "wggggwwww",
+  "wwwwwwwww",
+  "wwwwwwwww",
+];
+const MEGA = ["w....", "wtt..", "wtttt", "wtt..", "w...."];
+const POSTERS = [
+  ["uuuuuuu", "uuuyyuu", "uuuyyuu", "uuuuuuu", "nuuuunn", "nnunnnn", "nnnnnnn"],
+  ["tttwwtt", "ttwwttt", "twwtttw", "wwtttww", "wtttwwt", "tttwwtt", "ttwwttt"],
+  ["yyyyyyy", "yyoooyy", "yoooooy", "yoooooy", "yyoooyy", "yyyyyyy", "ykkkkky"],
+];
+const TIPS = ["u", "t", "o"];
+const CONSOLE = ["wwwwwwwww", "wkwNNNwrw", "wwwwwwwww"];
+const NOTE = [".kk", ".k.", "kk."];
+const BALL = [
+  "...ppppp...",
+  ".ppppppppp.",
+  "ppwwppppppp",
+  "pwppppppppP",
+  "ppppppppppP",
+  "ppppppppppP",
+  "ppppppppppP",
+  "pppppppppPP",
+  ".pppppppPP.",
+  "...PPPPP...",
+];
+const FROG = [".uu.uu.", "ukuuuku", "uuuuuuu", "uVVVVVu", ".uu.uu."];
+const ROCK = ["..GGGGG..", ".GGgGGGG.", "GGGGGGGGG"];
+const LENS = [".kk.", "keek", "keek", ".kk."];
+const ENV = ["gwwwwwg", "wgwwwgw", "wwgrgww", "wwwwwww", "ggggggg"];
+const HEART = [".r.r.", "rrrrr", ".rrr.", "..r.."];
+const BIGHEART = [".rr.rr.", "rrrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."];
+const COIN = [[".yy.", "ywwy", "ywyy", ".yy."], [".yy.", ".yy.", ".yy.", ".yy."], [".y..", ".y..", ".y..", ".y.."], [".yy.", ".yy.", ".yy.", ".yy."]];
+const PHONE = ["kkk", "kwk", "kwk", "kwk", "kkk"];
+const BOX = ["www", "wow", "GGG"];
+const LAND = [
+  "",
+  "....nn...........nnn",
+  "...nnnn.........nnnnn",
+  "..nnnnnn.......nnnnnn",
+  "..nnnnn.........nnnn...n",
+  "...nnn...........nnn..nn",
+  "....nn....nn......n...nnn",
+  "....nnn...nnn.........nn",
+  "....nn...nnnn..........n",
+  ".....n...nnn....nn",
+  ".........nn....nnnn",
+  "................nn",
+  "",
+].map((r) => r.padEnd(26, "."));
+const GLOBE_X0 = [4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4];
+const ROUND = { 11: [3, 2, 1, 0, 0, 0, 0, 0, 1, 2, 3], 7: [2, 1, 0, 0, 0, 1, 2], 5: [1, 0, 0, 0, 1] };
+
+// WindBorne balloon: clear film with a firm edge, so it reads on a pale sky
+function balloon(g, x, y, d) {
+  ROUND[d].forEach((x0, j) => {
+    const w = d - 2 * x0;
+    const edge = d === 5 ? "#86b3cf" : "c";
+    g.alpha(d === 5 ? 1 : .86, () => g.rect(x + x0, y + j, w, 1, d === 5 ? "#ffffff" : "w"));
+    if (j === 0 || j === d - 1) g.rect(x + x0, y + j, w, 1, edge); else { g.px(x + x0, y + j, edge); g.px(x + x0 + w - 1, y + j, edge); }
+  });
+  if (d === 11) { g.px(x + 3, y + 2, "#ffffff"); g.px(x + 2, y + 3, "#ffffff"); g.px(x + 2, y + 4, "#ffffff"); }
+  if (d === 7) g.px(x + 2, y + 2, "#ffffff");
+  g.px(x + (d >> 1), y + d, "c");
+}
+function phones(g, x, y, cup) { // over-ear band that hugs the hair
+  g.rect(x + 4, y - 1, 5, 1, "k"); g.px(x + 2, y, "k"); g.px(x + 3, y, "k"); g.px(x + 9, y, "k"); g.px(x + 10, y, "k");
+  g.px(x + 1, y + 1, "k"); g.px(x + 11, y + 1, "k"); g.rect(x, y + 2, 1, 2, "k"); g.rect(x + 12, y + 2, 1, 2, "k");
+  g.rect(x - 1, y + 4, 2, 3, cup); g.rect(x + 12, y + 4, 2, 3, cup);
+}
+function flower(g, x, stage, tall, lean = 0) { // stands on the ground row
+  if (stage <= 0) return;
+  const h = stage === 1 ? 1 : stage === 2 ? tall - 1 : tall;
+  for (let j = 0; j < h; j++) g.px(x, GY - j, "n");
+  if (stage >= 2 && tall > 3) g.px(x + 1, GY - 1, "N");
+  const top = GY - h;
+  if (stage === 2) g.px(x, top, "o");
+  if (stage >= 3) { const fx = x + lean; g.rect(fx - 1, top - 1, 3, 1, "o"); g.px(fx, top - 2, "o"); g.px(fx, top, "o"); g.px(fx, top - 1, "y"); }
+}
+
+const BLANK = ["wwwwwwwg.", "wwwwwwwwg"].concat(Array(11).fill("wwwwwwwww"));
+const ROSETTE = ["..uuu..", ".uuwuu.", "uuwwuuu", "uuuwuuu", "uuuwuuu", ".uuwuu.", "..uuu..", ".VV.VV.", ".VV.VV.", ".V...V."];
+const MEDAL = ["..u..", "..u..", ".yyy.", "yywyy", "yyyyy", ".yyy."];
+const CAMERA = ["..kkk..", "kkkkkkk", "kkeeekk", "kkeeekk", "kkkkkkk"];
+const ARCH = ["RRRRRRRRRRRRR", ".RRRRRRRRRRR.", "aaaaaaaaaaaaa", "aaaa.....aaaa"].concat(Array(7).fill("aaa.......aaa"));
+const SHIRT = [".cc.cc.", "ccccccc", "ccccccc", ".ccccc.", ".ccccc.", ".ccccc."];
+const TADPOLE = ["GGG", "GkG", "GGG"];
+const PIN = ["..rrr..", ".rrrrr.", "rrrwrrr", "rrwwwrr", "rrrwrrr", ".rrrrr.", ".rrrrr.", "..rrr..", "..rrr..", "...r..."];
+const LEAF = ["www", "wgw", "www", "wgw", "www"];
+
+/* ---------- scenes ----------
+   draw(g, t, a, st): t = clock ms, a = ms since the scene was set off (or -1 at rest), st = what persists between plays.
+   Rules every scene follows:
+   - Once set off, a scene always runs to its end, whether or not she stays. Anything it puts in the world stays there.
+   - GHOST is true when she is not at the stop: she, and whatever she wears or holds, are not drawn. Things on the ground are.
+   - sky(g, t, a, st, room) draws whatever leaves the little scene, on the full picture; room = art rows up to the top of the screen.
+   - Every scene can be played again and again. */
+const waving = (t) => ((t / 220 | 0) % 2 ? "up" : "high");
+const SCENES = {
+  hero: { w: 22, h: 24, dur: 1100,
+    draw(g, t, a, st) {
+      const x = 4, y = 4; let lift = 0, L = "down", R = (t % 5200 < 1500) ? waving(t) : "down", bob = a < 0 ? bobOf(t) : 0;
+      if (st.go) { a = -1; L = R = st.air ? "high" : "down"; bob = st.air ? 0 : (t / 110 | 0) % 2; } // travelling the route
+      else if (a >= 0) { const u = a / 1100; lift = -Math.round(Math.sin(Math.PI * clamp(u * 1.15, 0, 1)) * 4); L = R = lift < -1 ? "high" : "up"; }
+      if (!st.air) g.shadow(x + 6, lift < -2 ? 5 : 9, 22);
+      me(g, x, y, { bob, blink: blinkOf(t), L, R, lift });
+      if (a >= 150 && a < 900) { const k = (a / 150 | 0) % 2; g.px(1 + k, 3 - k, "w"); g.px(19 - k, 2 + k, "w"); g.px(2, 10 + k, "y"); g.px(19, 9 - k, "y"); }
+    } },
+
+  photo: { dur: 2500,
+    done(st) { st.won = true; },
+    draw(g, t, a, st) {
+      const x = 5, spots = [[29, GY - 9], [37, GY - 9]]; let flash = false, q = st.won ? 1 : -1, hop = 0;
+      if (a >= 0) { flash = !GHOST && (a < 130 || (a > 260 && a < 370));
+        if (st.won) hop = a > 480 ? Math.sin(Math.PI * clamp((a - 480) / 600, 0, 1)) : 0; else q = a < 480 ? -1 : (a - 480) / 1000; } // first time the awards pop out; after that they jump for the camera
+      else if (!st.won && !GHOST && t % 3200 < 110) flash = true;
+      g.shadow(x + 6);
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: "out", L: a >= 1500 ? waving(t) : "down" });
+      if (!GHOST) { g.px(x + 5, yy + 9, "k"); g.px(x + 7, yy + 9, "k"); g.px(x + 6, yy + 10, "k"); g.rect(x + 5, yy + 11, 3, 2, "w"); g.px(x + 6, yy + 11, "r"); // press pass and camera
+        g.spr(CAMERA, x + 13, yy + 6); }
+      if (flash) { [[3, -2], [1, -3], [5, -3], [-1, -1], [7, -1], [3, -4]].forEach(([dx, dy]) => g.px(x + 13 + dx, yy + 6 + dy, "w")); g.alpha(.2, () => g.rect(0, 0, 44, GY + 1, "w")); }
+      if (q >= 0) spots.forEach(([sx, sy], k) => { const u = ease(clamp(q * 1.4 - k * .4, 0, 1)); if (u <= 0) return;
+        g.spr(ROSETTE, x + 15 + (sx - x - 15) * u, Y0 + 4 + (sy - Y0 - 4) * u - Math.sin(Math.PI * u) * 9 - Math.round(hop * (4 - k))); });
+      if (a >= 1500 && a < 2400) { const k = (a / 140 | 0) % 2; g.px(28 - k, GY - 12, "w"); g.px(40, GY - 13 + k, "y"); g.px(35 + k, GY - 12, "w"); }
+    } },
+
+  writing: { dur: 2400,
+    draw(g, t, a) {
+      const x = 5, px = 29, py = GY - 12; let n = 5, pen = 0, jing = 0, cheer = false;
+      if (a >= 0) { n = clamp(a / 200 | 0, 0, 5); pen = a < 1100 ? ((a / 90 | 0) % 2 ? -1 : 0) : 0; cheer = !GHOST && a >= 1100 && a < 2200; jing = cheer ? (a / 110 | 0) % 2 : 0; } // a fresh page each time
+      else pen = t % 1700 < 200 ? -1 : 0;
+      g.shadow(x + 6); g.rect(px, GY + 1, 9, 1, SHADE);
+      g.spr(BLANK, px + 2, py - 2); g.spr(BLANK, px, py); // a stack of pages
+      [[2, 6, "k"], [4, 7, "g"], [6, 6, "g"], [8, 7, "g"], [10, 4, "g"]].slice(0, n).forEach(([j, w, c]) => g.rect(px + 1, py + j, w, 1, c));
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: "out", L: cheer ? waving(t) : "down", lift: cheer ? -jing : 0 });
+      if (!GHOST) { [[4, 10, "g", 0], [6, 11, "y", 1], [8, 10, "g", 0]].forEach(([dx, dy, c, k]) => { const j = k === jing ? 0 : (cheer ? 1 : 0); // three Scholastic medals
+          g.rect(x + dx, yy + 9, 1, dy - 9 + j, "u"); g.rect(x + dx, yy + dy + j, 2, 2, c); g.px(x + dx, yy + dy + j, "w"); });
+        g.spr(PENCIL, x + 13, GY - 12 + pen + (yy - Y0)); }
+      g.spr(ROSETTE, px + 6, py - 9); // first place
+      if (cheer) { const k = (a / 140 | 0) % 2; g.px(x + 1 - k, yy + 8, "y"); g.px(x + 11 + k, yy + 13, "w"); g.px(px + 3 - k, py - 6, "w"); g.px(px + 14, py - 8 + k, "y"); }
+    } },
+
+  tumblr: { dur: 2600,
+    draw(g, t, a) {
+      const x = 3, sx = 25, sy = GY - 15, on = a >= 0 && a < 2400, tiles = ["n", "u", "y", "p"];
+      g.shadow(x + 6); g.rect(18, GY + 1, 23, 1, SHADE);
+      g.rect(17, GY - 6, 25, 1, "a"); g.rect(18, GY - 5, 1, 6, "A"); g.rect(40, GY - 5, 1, 6, "A"); // desk
+      g.rect(sx - 1, sy - 1, 11, 9, "k"); g.rect(sx, sy, 9, 7, "V"); g.rect(sx - 2, sy + 8, 13, 1, "G"); // laptop
+      g.rect(sx + 4, sy + 1, 1, 5, "w"); g.rect(sx + 3, sy + 2, 3, 1, "w"); g.px(sx + 5, sy + 5, "w");
+      if (!GHOST) tiles.forEach((c, k) => { const hop = on ? ((a / 130 | 0) + k) % 4 === 0 : (t / 500 | 0) % 8 === k; // four letters of a type, in her head
+        g.rect(sx - 4 + k * 5, sy - 6 - (hop ? 1 : 0), 3, 3, on ? tiles[(k + (a / 520 | 0)) % 4] : c); });
+      if (on) for (let k = 0; k < 4; k++) { const q = ((a - k * 420) % 1680) / 1680; if (q < 0 || q > .9) continue; // notes roll in, whoever is watching
+        g.spr(HEART, Math.round(sx + 11 + (k % 2) * 3 + q * 2), Math.round(sy + 2 - q * 14)); }
+      else if (!GHOST && t % 2600 < 500) g.spr(HEART, sx + 11, sy - 2 - (t % 2600 < 250 ? 0 : 1));
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: "out", L: on && a > 1200 ? "up" : "down" });
+      if (!GHOST) g.rect(x + 15, yy + 10 + (on ? (a / 90 | 0) % 2 : 0), 2, 1, "g");
+    } },
+
+  arts: { dur: 2600,
+    draw(g, t, a) {
+      const x = 13, on = a >= 0 && a < 2300;
+      g.rect(2, 0, 40, 2, "R"); // curtains
+      [2, 38].forEach((cx) => { g.rect(cx, 2, 4, GY - 1, "r"); g.rect(cx + 1, 2, 1, GY - 1, "R"); g.rect(cx + 3, 2, 1, GY - 1, "R"); });
+      g.rect(6, GY + 1, 32, 1, "a"); g.rect(6, GY + 2, 32, 1, "A"); // stage
+      if (on) g.alpha(.3, () => { for (let j = 2; j <= GY; j++) { const w = 9 + (j * 12 / GY | 0); g.rect(x + 6 - (w >> 1), j, w, 1, "w"); } }); // the spotlight stays on until the reading is over
+      g.shadow(x + 6);
+      g.rect(x + 18, GY - 10, 1, 11, "k"); g.rect(x + 17, GY, 3, 1, "k"); g.rect(x + 17, GY - 12, 2, 2, "G"); // microphone
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : (a / 260 | 0) % 2, blink: blinkOf(t), L: "out", R: "up" });
+      if (GHOST) return;
+      g.spr(LEAF, x - 4, yy + 7); // the short story
+      g.spr(MEDAL, x + 11, yy + 6, { u: PAL.r }); // the medallion
+      if (on) { const k = (a / 140 | 0) % 2; [[-2, -1], [6, -1], [-2, 7], [6, 7]].forEach(([dx, dy], i) => { if ((i + k) % 2) g.px(x + 11 + dx, yy + 8 + dy, "y"); });
+        for (let i = 0; i < 4; i++) { const q = ((a - i * 330) % 1320) / 1320; if (q < 0) continue; g.rect(Math.round(x + 21 + q * 6), Math.round(GY - 13 - q * 9 + (i % 2) * 3), 2 + (i % 2), 1, "w"); } }
+      else if (t % 2600 < 240) g.px(x + 15, yy + 8, "w");
+    } },
+
+  stanford: { dur: 2800,
+    recall(st, t, a, ms) { if (a < 0 || a >= 2600) return false; st.back = { from: Math.sin(Math.PI * a / 2600) * 15, t0: t, dur: Math.max(140, ms * .85) }; return true; }, // the moment she sets off for here, a board that has rolled away turns round
+    draw(g, t, a, st) {
+      let ride = 0, on = false, dir = 1;
+      if (a >= 0) { on = a < 2600; const u = clamp(a / 2600, 0, 1); ride = Math.round(Math.sin(Math.PI * u) * 15); dir = u < .5 ? 1 : -1; }
+      if (st.back) { const q = clamp((t - st.back.t0) / st.back.dur, 0, 1); ride = Math.round(st.back.from * (1 - ease(q))); dir = -1; on = q < 1; if (q >= 1) st.back = null; } // and is back in place before she lands
+      const x = 16 + ride, bx = x + 2; // she lands on the board and stays on it; if she leaves mid-ride, it finishes the lap on its own
+      g.rect(27, GY + 1, 13, 1, SHADE); g.spr(ARCH, 27, GY - 10); // the Quad
+      g.rect(bx, GY - 1, 9, 1, "k"); g.px(bx + 1, GY, "o"); g.px(bx + 7, GY, "o"); g.px(bx + 4, GY, "n"); // electric skateboard
+      g.shadow(x + 6);
+      me(g, x, Y0 - 2, { bob: 0, blink: blinkOf(t), R: on ? "out" : "down", L: on ? "out" : a >= 2600 ? "up" : "down" });
+      if (!on) return;
+      const k = (a / 90 | 0) % 2; [0, 1, 2].forEach((j) => g.rect(dir > 0 ? bx - 6 - (j + k) % 3 : bx + 13 + (j + k) % 3, GY - 12 + j * 4, 2, 1, "w")); // speed
+    } },
+
+  grad: { dur: 2000,
+    draw(g, t, a) {
+      const x = 11; let toss = 0, up = false;
+      if (a >= 0) { toss = Math.round(Math.sin(Math.PI * clamp(a / 1500, 0, 1)) * 9); up = a < 1700; }
+      g.rect(31, GY + 1, 8, 1, SHADE); // four years of books
+      g.rect(31, GY - 1, 8, 2, "u"); g.rect(32, GY - 3, 7, 2, "r"); g.rect(31, GY - 5, 8, 2, "n"); g.rect(32, GY - 7, 6, 2, "y"); [GY - 1, GY - 3, GY - 5, GY - 7].forEach((y, k) => g.px(k % 2 ? 38 : 31, y, "w"));
+      g.shadow(x + 6);
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: "out", L: up ? "high" : "down" });
+      if (!GHOST || toss > 0) { const cy = (toss > 0 ? Y0 : yy) - 2 - toss; g.rect(x + 1, cy, 11, 1, "k"); g.rect(x + 3, cy + 1, 7, 2, "k"); g.rect(x + 11, cy + 1, 1, 3, "y"); } // a tossed cap still comes down
+      if (GHOST) return;
+      g.rect(x + 14, yy + 9, 5, 2, "w"); g.px(x + 16, yy + 9, "r"); g.px(x + 16, yy + 10, "r"); // diploma
+      if (a >= 200 && a < 1600) { const k = (a / 140 | 0) % 2; g.px(x - 2 - k, yy - 4, "y"); g.px(x + 15 + k, yy - 5, "w"); g.px(x + 17, yy + 2 - k, "r"); g.px(x - 4, yy + 3 + k, "w"); }
+    } },
+
+  ssi: { dur: 3400,
+    draw(g, t, a) {
+      const x = 9, rx = 31, cheer = a >= 600 && a < 2600;
+      g.rect(rx - 2, GY + 1, 11, 1, "G"); g.rect(rx - 1, GY + 2, 9, 1, SHADE); // pad
+      g.shadow(x + 6);
+      if (a >= 300 && a < 2300) { const d = Math.min(4, (a - 300) / 200 | 0), z = a < 1700 ? 0 : a < 2000 ? 1 : 2; // exhaust rolls off the pad, then the puffs shrink away
+        g.rect(rx - 1 - d + z, GY - 1 + (z > 1 ? 1 : 0), 3 - z, z > 1 ? 1 : 2, "w"); g.rect(rx + 5 + d, GY - 1 + (z > 1 ? 1 : 0), 3 - z, z > 1 ? 1 : 2, "w");
+        if (d > 1 && z < 2) { g.rect(rx - 2 - d, GY - 3 + z, 2 - z, 2 - z, "w"); g.rect(rx + 7 + d, GY - 3 + z, 2 - z, 2 - z, "w"); } }
+      if (a < 0) g.spr(ROCKET, rx, GY - 14); // once lit, the rocket belongs to the sky
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), L: "out", R: cheer ? waving(t) : "down" });
+      if (GHOST) return;
+      g.spr(CLIP, x - 5, yy + 6);
+    },
+    sky(g, t, a, st, room) { // up off the top of the screen, and back down onto the pad
+      const rx = 31, far = room + 24; let ry = 0, flame = 1, shake = 0;
+      if (a < 600) shake = (a / 70 | 0) % 2;
+      else if (a < 1600) { const u = (a - 600) / 1000; ry = -Math.round(u * u * far); flame = 2; }
+      else if (a < 2200) return;
+      else if (a < 3200) { const u = (a - 2200) / 1000; ry = -Math.round((1 - u) * (1 - u) * far); }
+      else flame = 0;
+      g.spr(ROCKET, rx + shake, GY - 14 + ry); if (!flame) return;
+      const f = (t / 80 | 0) % 2, fy = GY + ry; g.rect(rx + 2 + shake, fy, 3, 1, "o"); g.px(rx + 3 + shake, fy + 1, f ? "y" : "o");
+      if (flame === 2) { g.rect(rx + 2, fy + 1, 3, 1, "o"); g.px(rx + 3, fy + 2, "y"); g.px(rx + 3, fy + 3, f ? "y" : "o"); g.px(f ? rx + 2 : rx + 4, fy + 2, "o"); }
+    } },
+
+  sse: { dur: 2700,
+    done(st) { st.n = (st.n || 1) + 1; },
+    draw(g, t, a, st) {
+      if (st.n == null) st.n = 1; // shirts made so far
+      const x = 3, ex = 19, ey = GY - 17, hues = ["t", "y", "u", "p", "o", "n"], hue = (k) => PAL[hues[k % 6]], fresh = hue(st.n);
+      g.shadow(x + 6); g.rect(31, GY + 1, 13, 1, SHADE);
+      g.line(ex + 2, GY - 7, ex, GY, "A"); g.line(ex + 6, GY - 7, ex + 8, GY, "A"); g.rect(ex + 4, GY - 7, 1, 7, "A"); g.rect(ex - 1, ey, 11, 10, "w"); // easel
+      g.rect(30, GY - 13, 14, 1, "G"); g.rect(30, GY - 13, 1, 14, "G"); g.rect(43, GY - 13, 1, 14, "G"); // the rack in the store
+      const hang = (at, c) => { const hx = 31 + Math.round(at); g.px(hx + 3, GY - 12, "G"); g.spr(SHIRT, hx, GY - 11, { c }); };
+      const slide = a >= 1500 ? ease(clamp((a - 1500) / 600, 0, 1)) : 0; // every new shirt moves the rack along, so the front slot is always free
+      for (let k = Math.min(st.n, 3) - 1; k >= 0; k--) hang((k + slide) * 3 + (k === 2 ? slide * 6 : 0), hue(st.n - 1 - k));
+      let dab = 0, cheer = false;
+      if (a < 0) g.spr(SHIRT, ex + 1, ey + 2, { c: PAL.g }); // a sketch on the pad
+      else if (a < 1100) { g.spr(SHIRT.slice(0, clamp(a / 170 | 0, 0, 6)), ex + 1, ey + 2, { c: PAL.G }); dab = (a / 110 | 0) % 2; } // she draws a shirt
+      else if (a < 1500) { g.spr(SHIRT, ex + 1, ey + 2, { c: fresh }); const k = (a / 100 | 0) % 2; g.px(ex - 2, ey + 1 + k, "y"); g.px(ex + 10, ey + 8 - k, "y"); g.px(ex + 9 + k, ey - 1, "w"); }
+      else if (a < 2100) { const u = ease((a - 1500) / 600); g.spr(SHIRT, ex + 1 + (31 - ex - 1) * u, ey + 2 + (GY - 11 - ey - 2) * u - Math.sin(Math.PI * u) * 6, { c: fresh }); } // and it becomes a real one
+      else { hang(0, fresh); cheer = true; }
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: "out", L: cheer ? waving(t) : "down" });
+      if (GHOST) return;
+      g.px(x + 14, yy + 9 - dab, "A"); g.px(x + 15, yy + 8 - dab, "A"); g.px(x + 16, yy + 7 - dab, "k"); // pencil
+    } },
+
+  bloom: { dur: 2400,
+    done(st) { st.full = true; },
+    draw(g, t, a, st) {
+      const x = 15, spots = [[10, 4], [12, 6], [33, 5]];
+      g.shadow(x + 6);
+      g.rect(29, GY - 4, 3, 2, "y"); g.rect(30, GY - 2, 1, 2, "y"); g.rect(29, GY, 3, 1, "y"); g.px(29, GY - 4, "w"); // Best Narrative
+      spots.forEach(([fx, tall], i) => {
+        const base = st.full || i === 1 ? 3 : 0; let stage = base;
+        if (a >= 0) { const order = [1, 2, 0].indexOf(i), grown = clamp((a - order * 420) / 240 | 0, 0, 3); stage = st.full ? Math.max(1, grown) : Math.max(base, grown); } // a second bloom grows back from the stems
+        flower(g, fx, stage, tall, stage === 3 && ((t / 900 | 0) + i) % 4 === 0 ? 1 : 0);
+      });
+      const yy = me(g, x, Y0, { bob: (t % 1000 < 500) ? 1 : 0, blink: blinkOf(t), hat(g, x, y) { phones(g, x, y, "y"); } });
+      if (GHOST) return;
+      g.spr(CONSOLE, x + 2, yy + 11);
+      const n1 = (t % 2400) / 2400, n2 = ((t + 1200) % 2400) / 2400; // notes drift up
+      g.spr(NOTE, x + 17 + (n1 > .5 ? 1 : 0), Y0 + 6 - Math.round(n1 * 9), { k: PAL.w });
+      g.spr(NOTE, x - 7 - (n2 > .5 ? 1 : 0), Y0 + 8 - Math.round(n2 * 9), { k: PAL.w });
+    } },
+
+  lab: { dur: 3600,
+    draw(g, t, a) {
+      const x = 7, home = [26, GY - 7]; let fx = home[0], fy = home[1], tx = 22, bang = false, love = false, press = false;
+      if (a >= 0) { press = a < 400 || (a > 2700 && a < 3000);
+        tx = a < 300 ? 22 : a < 1500 ? 22 + Math.round((a - 300) / 1200 * 2) : a < 2700 ? 24 : 24 - Math.round(clamp((a - 2700) / 700, 0, 1) * 2); // the robot tadpole swims over
+        bang = a > 1100 && a < 1900; if (a > 1300 && a < 1900) fy -= Math.round(Math.abs(Math.sin((a - 1300) / 300 * Math.PI)) * 4); // the frog startles
+        if (a >= 1900 && a < 2700) { fx -= 2; fy += 2; love = a > 2100; } } // then leans in for a look
+      g.rect(20, GY + 1, 15, 2, "u"); g.rect(21, GY + 1, 2, 1, "e"); g.rect(24, GY + 2, 2, 1, "e"); // pool
+      g.spr(ROCK, 25, GY - 2);
+      const wag = (t / (a >= 0 ? 90 : 320) | 0) % 2;
+      g.spr(TADPOLE, tx, GY - 1); g.px(tx - 1, GY - wag, "G"); g.px(tx - 2, GY - 1 + wag, "G"); g.px(tx + 1, GY - 2, (t / 250 | 0) % 2 ? "r" : "G"); // robot tadpole: tail and a blinking light
+      g.shadow(x + 6);
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: press ? "up" : "out", sleeve: "w",
+        body: [".hh.wwbww.hh.", "hhh.wwbww.hhh", ".hh.wwwww.hh.", "....wwgww....", "...wwwwwww...", "...wwwgwww..."] });
+      g.spr(FROG, fx, fy, { u: "#4fae4b", V: "#bfe08a" }); if (a < 0 && t % 1100 < 250) g.rect(fx + 2, fy + 4, 3, 1, "e");
+      if (bang) { g.rect(fx + 3, fy - 6, 1, 3, "y"); g.px(fx + 3, fy - 2, "y"); }
+      if (love) g.spr(HEART, fx - 3, fy - 6 - ((a / 200 | 0) % 2));
+      if (GHOST) return;
+      const hy = press ? yy + 3 : yy + 8; g.rect(x + 13, hy, 3, 4, "k"); g.px(x + 14, hy + 1, (t / 250 | 0) % 2 ? "r" : "G"); g.px(x + 15, hy - 1, "G"); // the remote
+    } },
+
+  pact: { dur: 2500,
+    draw(g, t, a) {
+      const x = 9, ticks = a > 1900 ? 2 : a > 900 ? 1 : 0;
+      g.shadow(x + 6); g.rect(24, GY + 1, 14, 1, SHADE);
+      const wig = a < 0 && (t % 1800 < 250) ? -1 : 0; // letters waiting in the crate
+      g.spr(ENV, 25, GY - 8 + wig); g.spr(ENV, 30, GY - 7);
+      g.rect(24, GY - 4, 14, 4, "a"); g.rect(24, GY, 14, 1, "A"); [26, 30, 34].forEach((sx) => g.rect(sx, GY - 3, 1, 3, "A"));
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), L: "out", R: a >= 0 && a < 2100 ? waving(t) : "down" });
+      if (GHOST) return;
+      g.spr(CLIP, x - 5, yy + 6);
+      if (ticks > 0) g.rect(x - 4, yy + 9, 3, 1, "n"); if (ticks > 1) g.rect(x - 4, yy + 11, 2, 1, "n");
+    },
+    sky(g, t, a, st, room) { // the letters go out, all the way up
+      [[-9, 0], [1, 260], [8, 520], [-3, 780], [5, 1040]].forEach(([vx, d], i) => { const u = (a - d) / 1300; if (u < 0 || u > 1) return;
+        const ex = 27 + vx * u, ey = GY - 9 - u * (room + 26) + u * u * 6; g.spr(ENV, ex, ey); if (u > .12) g.spr(HEART, ex + (i % 2 ? 7 : -5), ey + 7); });
+    } },
+
+  match: { dur: 2600,
+    draw(g, t, a) {
+      const x = 5, px = 26, py = GY - 19;
+      g.shadow(x + 6); g.rect(px, GY + 1, 11, 1, SHADE);
+      g.rect(px + 1, py, 9, 20, "k"); g.rect(px, py + 1, 11, 18, "k"); g.rect(px + 1, py + 1, 9, 18, "w"); // phone mockup
+      const step = a < 0 ? 9 : (a / 260 | 0); // wireframe first, then colour
+      const box = (n, bx, by, w, h, c) => { if (step >= n + 4) g.rect(px + bx, py + by, w, h, c); else if (step >= n) g.rect(px + bx, py + by, w, h, "g"); };
+      box(0, 2, 2, 7, 1, "G");
+      box(1, 2, 4, 3, 3, "p"); box(2, 6, 4, 3, 3, "u");
+      box(3, 2, 16, 7, 2, "r");
+      if (step >= 8) { const big = a >= 0 ? step >= 9 : (t % 1400 < 300); if (big) g.spr(BIGHEART, px + 2, py + 8); else g.spr(HEART, px + 3, py + 9); }
+      if (a >= 2300) { g.px(px - 2, py + 8, "y"); g.px(px + 12, py + 12, "y"); g.px(px - 1, py + 14, "w"); }
+      const draw = a >= 0 && a < 2300 ? (a / 130 | 0) % 2 : 0;
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: "out" });
+      if (GHOST) return;
+      g.px(x + 14, yy + 9 - draw, "k"); g.px(x + 15, yy + 8 - draw, "k"); g.px(x + 16, yy + 7 - draw, "k"); g.px(x + 17, yy + 6 - draw, "y");
+    } },
+
+  paypal: { dur: 1900,
+    draw(g, t, a) {
+      const x = 14; let cx = x + 13, cy = Y0, spin = 0, got = false, show = true;
+      if (a >= 0) {
+        if (a < 1000) { const u = a / 1000; cx = Math.round(x + 13 - 18 * u); cy = Math.round(Y0 + 4 * u - Math.sin(Math.PI * u) * 10); spin = (a / 90 | 0) % 4; }
+        else if (a < 1600) { got = true; show = false; } else { show = (a / 100 | 0) % 2 === 0; }
+      }
+      g.shadow(x + 6);
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), L: "out", R: "up" });
+      if (GHOST) { if (a >= 0 && a < 1000) g.spr(COIN[spin], cx, cy); return; } // a coin already in the air finishes its flight
+      g.px(x + 5, yy + 9, "u"); g.px(x + 7, yy + 9, "u"); g.px(x + 6, yy + 10, "u"); g.rect(x + 6, yy + 11, 1, 2, "w"); // lanyard and badge
+      g.spr(PHONE, x - 4, yy + 6, { w: got ? PAL.n : PAL.u });
+      if (got) { g.px(x - 6, yy + 5, "w"); g.px(x - 1, yy + 4, "w"); g.px(x - 3, yy + 3, "y"); g.px(x - 6, yy + 9, "y"); }
+      if (show) { g.spr(COIN[spin], cx, cy); if (a < 0 && t % 2000 < 200) g.px(cx + 4, cy - 1, "w"); }
+    } },
+
+  wbdesign: { dur: 2600,
+    draw(g, t, a) {
+      const x = 2, sx = 24, sy = GY - 17;
+      g.shadow(x + 6); g.rect(17, GY + 1, 24, 1, SHADE);
+      g.rect(16, GY - 6, 26, 1, "a"); g.rect(17, GY - 5, 1, 6, "A"); g.rect(40, GY - 5, 1, 6, "A"); // desk
+      g.rect(sx - 1, sy - 1, 17, 10, "k"); g.rect(sx, sy, 15, 8, "V"); g.rect(sx + 6, sy + 9, 3, 1, "G"); g.rect(sx + 4, sy + 10, 7, 1, "G");
+      g.spr([".nn.......nn...", "nnnn.....nnnn..", ".nnn......nn...", "..n...........n", ".............nn"], sx, sy + 2);
+      const path = [[0, 6], [1, 6], [2, 5], [3, 5], [4, 4], [5, 4], [6, 3], [7, 3], [8, 2], [9, 2], [10, 3], [11, 2], [12, 1], [13, 1]];
+      const n = a < 0 ? path.length - 1 : clamp((a - 200) / 150 | 0, 0, path.length - 1);
+      for (let i = 0; i <= n; i += 2) g.px(sx + path[i][0], sy + path[i][1], "w");
+      const [hx, hy] = path[n];
+      if (a >= 0 || t % 900 < 600) g.px(sx + hx, sy + hy, "y");
+      if (a >= 2300) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => g.px(sx + hx + dx, sy + hy + dy, "y"));
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: "out" });
+      if (!GHOST) g.rect(x + 15, yy + 10, 2, 1, "g");
+    } },
+
+  flight: { dur: 3200,
+    draw(g, t, a) {
+      const x = 6, wave = a > 350 && a < 1800, sway = a < 0 ? ((t / 900 | 0) % 2) : 0;
+      g.shadow(x + 6); g.rect(34, GY + 1, 5, 1, SHADE);
+      g.rect(34, GY - 9, 4, 10, "G"); g.rect(34, GY - 9, 1, 10, "g"); g.rect(35, GY - 11, 2, 2, "r"); g.rect(34, GY - 4, 4, 1, "g"); // helium tank
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: wave ? waving(t) : "out",
+        hat(g, x, y) { g.rect(x + 5, y - 2, 3, 1, "w"); g.rect(x + 4, y - 1, 5, 1, "r"); g.rect(x + 2, y, 9, 1, "r"); g.rect(x + 1, y + 1, 11, 1, "r"); g.rect(x + 1, y + 2, 11, 1, "R"); } });
+      if (GHOST || (a >= 0 && a < 1800)) return; // once let go, the balloon belongs to the sky; she fills the next one after
+      const d = a < 0 ? 11 : a < 2250 ? 5 : a < 2750 ? 7 : 11, bx = x + 14, by = yy + 9, cx = bx + 1, str = d === 11 ? 5 : d === 7 ? 3 : 2, top = by - str - 1 - d, s = d === 11 ? sway : 0;
+      balloon(g, cx - (d >> 1) + s, top, d); g.line(cx + s, top + d + 1, cx, by - 1, "G"); g.spr(BOX, bx, by);
+    },
+    sky(g, t, a, st, room) { // the launch: up past the top of the screen, whether or not she stays to watch
+      const u = a / 1800; if (u >= 1) return; const rise = Math.round(u * u * (room + 46)), bx = 20, by = Y0 + 9 - rise, cx = bx + 1, top = by - 17, s = Math.round(Math.sin(a / 260) * 1);
+      balloon(g, cx - 5 + s, top, 11); g.line(cx + s, top + 12, cx, by - 1, "G"); g.spr(BOX, bx, by);
+    } },
+
+  ops: { dur: 2600,
+    draw(g, t, a) {
+      const x = 6, gx = 17, gy = GY - 16;
+      g.shadow(x + 6); g.rect(gx + 2, GY + 1, 9, 1, SHADE);
+      g.rect(gx + 5, GY - 3, 3, 2, "G"); g.rect(gx + 3, GY - 1, 7, 2, "G"); // stand
+      const fast = a >= 0 && a < 2200, off = fast ? (a / 70 | 0) : (t / 700 | 0);
+      const ring = [0, 1, 2].map((i) => { const ph = (fast ? a / 380 : t / 2600) + i * 2.094; return [Math.round(gx + 6 + Math.cos(ph) * 10), Math.round(gy + 3 + Math.sin(ph) * 3), Math.sin(ph) > 0]; });
+      const fly = ([bx, by]) => { balloon(g, bx - 2, by - 3, 5); g.px(bx, by + 3, "G"); g.px(bx, by + 4, "o"); };
+      ring.filter((b) => !b[2]).forEach(fly);
+      GLOBE_X0.forEach((x0, j) => { const w = 13 - 2 * x0; g.rect(gx + x0, gy + j, w, 1, "U");
+        for (let i = x0; i < x0 + w; i++) if (LAND[j][(i + off) % 26] === "n") g.px(gx + i, gy + j, "n");
+        g.px(gx + x0 + w - 1, gy + j, "V"); });
+      ring.filter((b) => b[2]).forEach(fly);
+      me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: fast ? "up" : "out", L: "hip", hat(g, x, y) { phones(g, x, y, "G"); } });
+    } },
+
+  coo: { dur: 5200, pad: 8, auto: 900,
+    done(st) { st.k = ((st.k || 0) + 1) % COO_BACK.length; }, // three finales take turns: the planet, the storm, the WindBorne mark
+    draw(g, t, a) {
+      const x = 10, sw = (t / 900 | 0) % 2; let lift = 0;
+      if (a >= 0) { const u = a / 5200; lift = -Math.round((u < .18 ? ease(u / .18) : u > .86 ? 1 - ease((u - .86) / .14) : 1) * 8); if (lift <= -7) lift -= (t / 520 | 0) % 2; } // she floats for the whole of it
+      g.shadow(x + 6, lift < -3 ? 5 : lift < 0 ? 7 : 9);
+      g.rect(30, GY + 1, 5, 1, SHADE); g.spr(PIN, 29, GY - 9); // you are here
+      const yy = me(g, x, Y0, { bob: a < 0 ? bobOf(t) : 0, blink: blinkOf(t), R: lift < 0 ? "out" : "down", L: lift < 0 ? "out" : "hip", lift,
+        hat(g, x, y) { g.rect(x + 3, y - 2, 7, 1, "w"); g.rect(x + 1, y - 1, 11, 1, "w"); g.rect(x + 2, y, 9, 1, "w"); g.rect(x + 2, y + 1, 9, 1, "#31406e"); g.px(x + 6, y + 1, "y"); g.rect(x + 3, y + 2, 7, 1, "k"); }, // captain's cap, pulled down: she is in charge
+        legs: lift < -1 ? ["....ss.ss....", "....BB.BB....", "...BB...BB..."] : LEGS });
+    },
+    back(g, t, a, st) { const f = COO_BACK[st.k || 0]; f && f(g, t, a); },
+    sky(g, t, a, st) { const f = COO_SKY[st.k || 0]; f && f(g, t, a); } },
+};
+
+// COO finales. back = behind her, sky = in front; both are drawn on the whole picture around the summit scene.
+const disc = (g, cx, cy, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); g.rect(cx - w, cy + dy, 2 * w + 1, 1, c); } };
+function planetRise(g, t, a) { // 1: the whole planet comes up behind the summit, its balloons in orbit
+  const rise = a < 1500 ? ease(a / 1500) : a > 4100 ? 1 - ease((a - 4100) / 1100) : 1, R = 22, cx = 36, cy = Math.round(GY + R + 6 - rise * (R + 20)), spin = t / 260, c = g.ctx;
+  c.save(); c.beginPath(); c.rect(-500, -500, 1100, 500 + GY + 1); c.clip(); // only above the summit's horizon
+  const orbit = [0, 1, 2, 3, 4, 5].map((i) => { const ph = a / 700 + i * 1.047; return [Math.round(cx + Math.cos(ph) * (R + 9)), Math.round(cy + Math.sin(ph) * 6), Math.sin(ph) > 0]; });
+  const fly = ([bx, by]) => { balloon(g, bx - 2, by - 3, 5); g.px(bx, by + 3, "G"); };
+  orbit.filter((o) => !o[2]).forEach(fly);
+  g.alpha(.35, () => disc(g, cx, cy, R + 2, "#cfeaf2"));
+  for (let dy = -R; dy <= R; dy++) { const w = Math.round(Math.sqrt(R * R - dy * dy)), row = LAND[Math.min(12, Math.floor((dy + R) / (2 * R + 1) * 13))];
+    g.rect(cx - w, cy + dy, 2 * w + 1, 1, "U");
+    for (let dx = -w; dx <= w; dx++) { const lon = Math.floor((Math.asin(dx / (w + .5)) / Math.PI + .5) * 13 + spin) % 26; if (row[lon] === "n") g.px(cx + dx, cy + dy, "n"); }
+    const d = Math.round(w * .45); g.alpha(.3, () => g.rect(cx + d, cy + dy, w - d + 1, 1, "#1d2a3a")); } // night side
+  orbit.filter((o) => o[2]).forEach(fly);
+  c.restore();
+}
+const CLOUD_L = [[2, 8], [-2, 16], [-6, 22], [-8, 24], [-10, 26], [-10, 26], [-9, 25], [-10, 26], [-8, 24], [-6, 22], [-3, 19], [2, 14], [8, 8]];
+const CLOUD_R = [[22, 10], [18, 18], [16, 24], [16, 27], [16, 29], [16, 30], [16, 28], [16, 30], [16, 27], [16, 24], [16, 20], [16, 14], [16, 8]];
+function stormBack(g, t, a) { // 2: a storm rolls in over the summit; she parts it and lets the sun back through
+  const dark = a < 250 ? 0 : a < 550 ? 1 : a < 3100 ? 2 : a < 3500 ? 1 : 0; if (dark) g.alpha(.17 * dark, () => g.rect(-900, -500, 1900, 1000, "#1d2a3a")); // the light drops and returns in steps
+  const s = clamp((a - 2900) / 800, 0, 1) * (a > 4500 ? clamp(1 - (a - 4500) / 600, 0, 1) : 1); if (s <= 0) return;
+  const cx = 16, cy = -16, r = Math.round(7 * s); // the sun grows, then shrinks away
+  for (let i = 0; i < 8; i++) { const an = i * .785 + t / 900, r0 = r + 2, r1 = r + 3 + Math.round(4 * s) + (i % 2); g.line(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0, cx + Math.cos(an) * r1, cy + Math.sin(an) * r1, "y"); }
+  disc(g, cx, cy, r, "#f2bb45"); if (r > 2) disc(g, cx, cy, r - 2, "#fbe7a8");
+}
+function stormSky(g, t, a) {
+  const slide = a < 900 ? Math.round(70 * (1 - ease(a / 900))) : 0, part = Math.round(ease(clamp((a - 2900) / 900, 0, 1)) * 30), gone = clamp((a - 4000) / 1000, 0, 1), calm = a < 2900 ? 0 : a < 3200 ? 1 : 2;
+  const body = ["#3f4a5a", "#9aa5b3", "#fbf8f4"][calm], lit = ["#5d6b7e", "#c3ccd6", "#ffffff"][calm];
+  if (a > 900 && a < 2900) for (let k = 0; k < 30; k++) { const ry = -12 + ((t / 28 + k * 17) % 40); g.rect(-14 + (k * 23) % 62 - (ry >> 3), ry, 1, 2, "#cfeaf2"); } // rain
+  const half = (rows, dx, mid) => rows.forEach(([x0, w], j) => { const drop = Math.round(gone * 7), ww = Math.round(w * (1 - gone)); if (j < drop || j >= rows.length - drop || ww < 1) return; // the cloud thins from its edges until nothing is left
+    g.rect(Math.round(mid + (x0 - mid) * (1 - gone)) + dx + slide, -30 + j, ww, 1, j < drop + 2 ? lit : body); });
+  half(CLOUD_L, -part, 3); half(CLOUD_R, part, 31);
+  [[1300, 30], [2100, 4]].forEach(([t0, bx]) => { const d = a - t0; if (d < 0 || d > 260) return; // lightning, twice: once on the pin
+    if (d < 90) g.alpha(.4, () => g.rect(-900, -500, 1900, 1000, "#ffffff"));
+    const pts = [[bx, -18], [bx - 3, -9], [bx + 2, -7], [bx - 2, 4], [bx + 3, 6], [bx + 2, GY - (bx > 20 ? 10 : 0)]];
+    for (let k = 0; k + 1 < pts.length; k++) { g.line(pts[k][0] + 1, pts[k][1], pts[k + 1][0] + 1, pts[k + 1][1], "y"); g.line(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], "#ffffff"); } });
+}
+function markSky(g, t, a) { // 3: her balloons take up the eight points of the WindBorne mark, and the mark draws itself around her
+  const cx = 16, cy = 8, R = 20, out = clamp((a - 4300) / 800, 0, 1), rot = a > 2600 ? (a - 2600) / 5200 : 0; if (out >= 1) return;
+  const at = (r, deg) => { const an = (deg - 90) * Math.PI / 180 + rot; return [Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r)]; };
+  const ink = "#fbf8f4", draw = Math.min(clamp((a - 1500) / 1100, 0, 1), 1 - out); // it draws itself in, and at the end un-draws the same way
+  if (draw > 0) { for (let d = 0; d < 360 * draw; d += 4) { const o = at(R, d), h = at(R * .3, d); g.px(o[0], o[1], ink); if (d % 12 === 0) g.px(h[0], h[1], ink); } // the ring and the hub
+    for (let i = 0; i < 8 && i < draw * 8; i++) { const tip = at(i % 2 ? R * .92 : R, i * 45), l = at(R * .5, i * 45 - 22.5), r = at(R * .5, i * 45 + 22.5), hub = at(R * .3, i * 45); // eight kite petals
+      g.line(tip[0], tip[1], l[0], l[1], ink); g.line(tip[0], tip[1], r[0], r[1], ink); g.line(l[0], l[1], hub[0], hub[1], ink); g.line(r[0], r[1], hub[0], hub[1], ink); } }
+  if (a > 2700 && !out) for (let i = 0; i < 8; i++) { const q = ((a - 2700) / 800 + i * .29) % 1, A = at(R * .3, i * 45), B = at(i % 2 ? R * .92 : R, i * 45); g.rect(Math.round(A[0] + (B[0] - A[0]) * q) - 1, Math.round(A[1] + (B[1] - A[1]) * q) - 1, 2, 2, "y"); } // forecasts running out along it
+  for (let i = 0; i < 8 && a >= i * 170; i++) { const pop = clamp((a - i * 170) / 220, 0, 1), [x, y] = at((i % 2 ? R * .92 : R) * pop, i * 45), left = 1 - out - i * .06; // the balloons go one at a time, each shrinking to a dot first
+    if (left > .45) { balloon(g, x - 2, y - 3, 5); g.px(x, y + 3, "o"); } else if (left > .3) g.rect(x - 1, y - 1, 3, 3, "#ffffff"); else if (left > .18) g.px(x, y, "#ffffff"); }
+  if (a > 3800) { const u = (a - 3800) / 1200, r = 20 + u * 90; for (let k = 0; k < 64; k++) { if ((k * 37) % 64 < u * 64) continue; const an = k * .098; g.px(cx + Math.cos(an) * r * 1.6, cy + Math.sin(an) * r * .8, ink); } } // one wave out across the sky, losing its dots as it goes
+}
+const COO_BACK = [planetRise, stormBack, null], COO_SKY = [null, stormSky, markSky];
+
+// What floats beyond now: a slab a little higher than the summit, and on it something that will not hold still.
+const GLOW = [
+  ["..yyyyy..", ".yTTTTTy.", "yTTeeTTTy", "yTeTTeTTy", "yTeTTTeTy", "yTTeeTeTy", "yTTTTeTTy", "yTeTTeTTy", "yTTeeTTTy", "yTTTTTTTy", "yTTTTTTTy", "yyyyyyyyy"], // a door
+  ["...w...", "..wTw..", ".wTTTw.", "wTTeTTw", "wTeTTTw", "wTTTTTw", "wTTTTTw", ".wTTTw.", ".wTTTw.", "..wTw..", "...w..."], // a crystal
+  ["....y....", "....y....", "...yyy...", "yyyywyyyy", ".yywwwyy.", "..yywyy..", "..yyyyy..", ".yy...yy.", ".y.....y."], // a star
+  ["...eeeee...", "..eewweee..", ".eeweeeeee.", "yeeeeeeeeey", ".yyyeeeyyy.", ".eeeyyyeee.", "..eeeeeee..", "...eeeee..."], // a ringed moon
+  ["......www", "......w..", "....www..", "....w....", "..www....", "..w......", "www......", "w........"], // stairs going up
+  ["y...y...y", "yy.yyy.yy", "yyyyyyyyy", "ywyyryywy", "yyyyyyyyy"], // a crown
+];
+SCENES.child = { dur: 3000, auto: 900, cycle: 3000, subs: ["photo", "writing", "tumblr", "arts"], marks: [5, 5, 3, 13], // like the slab past now, it never settles on one thing
+  done(st) { const k = st.k || 0, sub = SCENES[this.subs[k]]; sub.done && sub.done(st.sub[k]); st.k = (k + 1) % this.subs.length; },
+  draw(g, t, a, st) { const n = this.subs.length, k = st.k || 0, prev = (k + n - 1) % n, c = g.ctx, ghost = GHOST, q = st.wipe ? clamp((t - st.wipe) / 760, 0, 1) : 1; st.sub = st.sub || this.subs.map(() => ({}));
+    if (q >= 1) { const sub = SCENES[this.subs[k]]; return sub.draw(g, t, a >= 0 && a < sub.dur ? a : -1, st.sub[k]); }
+    const things = (j, drop) => { c.save(); c.beginPath(); c.rect(-10, -20, 80, GY + 24); c.clip(); c.translate(0, drop); GHOST = true; SCENES[this.subs[j]].draw(g, t, -1, st.sub[j]); GHOST = ghost; c.restore(); };
+    if (q < .5) things(prev, Math.round(ease(q * 2) * 36)); else things(k, Math.round((1 - ease(q * 2 - 1)) * 36)); // one set of things sinks into the ground, then the next rises out of it
+    const x = Math.round(this.marks[prev] + (this.marks[k] - this.marks[prev]) * ease(q)); ME.x = x; ME.y = Y0;
+    if (!ghost) { g.shadow(x + 6, 7); me(g, x, Y0, { lift: -Math.round(Math.sin(Math.PI * q) * 4), blink: blinkOf(t), L: q > .2 && q < .8 ? "out" : "down", R: q > .2 && q < .8 ? "out" : "down" }); } } }; // and she hops across to her next mark
+function slab(g, x, y) { if (x < -30 || x > Wv + 30) return;
+  [[24, "#eef1ff"], [24, "#8fa3cc"], [20, "#6f83ad"], [14, "#566a93"], [8, "#435479"], [4, "#33415f"]].forEach(([w, c], j) => g.rect(x - (w >> 1), y + j, w, 1, c));
+  g.alpha(.5, () => { g.rect(x - 9, y + 8, 2, 1, "#8fd3c9"); g.rect(x + 5, y + 9, 2, 1, "#8fd3c9"); g.rect(x - 1, y + 11, 2, 1, "#8fd3c9"); }); }
+const GLOWPAL = { y: "#f2bb45", w: "#ffffff", T: "#8fd3c9", e: "#cfeaf2", r: "#e8703a" };
+const FORMS = [ // what she becomes along with each thing: the colour of her clothes, and how she holds herself
+  { r: "#f2bb45", b: "#fff3c4", L: "down", R: "down" }, { r: "#8fd3c9", b: "#ffffff", L: "hip", R: "hip" }, { r: "#fbf8f4", b: "#f2bb45", L: "high", R: "high" },
+  { r: "#cfeaf2", b: "#8fa3cc", L: "out", R: "out" }, { r: "#ffffff", b: "#8fd3c9", L: "down", R: "up" }, { r: "#7b5bb8", b: "#f2bb45", L: "hip", R: "down" } ];
+SCENES.beyond = { dur: 1400, pad: 8,
+  draw(g, t, a) { // nothing here holds still: every few seconds it is something else, and so is she
+    const span = 2600, k = Math.floor(t / span) % GLOW.length, q = (t % span) / span, fade = q < .12 ? q / .12 : q > .88 ? (1 - q) / .12 : 1, rows = GLOW[k], w = rows[0].length, h = rows.length, f = FORMS[k];
+    const x = 16, lift = -4 + Math.round(Math.sin(t / 500)), mid = GHOST ? 22 : x + 6, burst = a >= 0 ? 1 - a / 1400 : 0;
+    const where = GHOST ? [mid - (w >> 1), GY - h - 1 + Math.round(Math.sin(t / 500))] // on its own, the thing rests on the slab
+      : [[x + 2, Y0 + lift + 6], [x + 3, Y0 + lift + 4], [x + 2, Y0 + lift - 11], [x + 1, Y0 + lift - 4], [x + 3, Y0 + lift + 13], [x + 2, Y0 + lift - 5]][k]; // with her: a door behind, a crystal around, a star held up, a halo, stairs underfoot, a crown
+    g.alpha(.13, () => { for (let r = 12; r >= 6; r -= 3) disc(g, mid, GY - 10, Math.round(r * (.4 + .6 * fade) + burst * 4), "#8fd3c9"); });
+    const cutY = Math.round((1 - fade) * h / 2), cutX = Math.round((1 - fade) * w / 2), small = rows.slice(cutY, h - cutY).map((r) => r.slice(cutX, w - cutX)); // it closes in on its middle until it is gone, then the next opens out
+    const thing = () => g.alpha(!GHOST && k === 1 ? .55 : 1, () => g.spr(small, where[0] + cutX, where[1] + cutY, GLOWPAL));
+    if (GHOST || k === 0 || k === 3 || k === 4) thing();
+    me(g, x, Y0, { blink: blinkOf(t), lift, L: f.L, R: f.R, pal: { r: f.r, b: f.b, B: "#8fa3cc" }, legs: ["....ss.ss....", "....BB.BB....", "...BB...BB..."] });
+    if (!GHOST && (k === 1 || k === 2 || k === 5)) thing();
+    for (let i = 0; i < 6; i++) { const ph = t / 700 + i * 1.05; if (Math.sin(ph * 2.1) > .3 - burst) g.px(mid + Math.round(Math.cos(ph) * (9 + i + burst * 8)), GY - 10 + Math.round(Math.sin(ph * 1.3) * (8 + burst * 6)), i % 2 ? "#ffffff" : "#f2bb45"); }
+  } };
+
+/* ---------- the picture ---------- */
+const hex = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
+const mixc = (a, b, q) => { const A = hex(a), B = hex(b); return "rgb(" + A.map((v, k) => Math.round(v + (B[k] - v) * q)).join(",") + ")"; };
+const STOPS = []; CHAPTERS.forEach((ch, ci) => ch.stops.forEach((s) => { s.ci = ci; STOPS.push(s); }));
+STOPS.sort((a, b) => a.at - b.at); // the route runs in time order, wherever the chapters overlap
+STOPS.forEach((s, i) => { s.i = i; s.lit = mixc(s.c, "#ffffff", .36); s.shade = mixc(s.c, "#1d2a3a", .28); s.band = mixc(s.c, "#1d2a3a", .13); });
+const I = {}; STOPS.forEach((s) => (I[s.scene] = s.i));
+const FIRST = CHAPTERS.map((ch) => Math.min(...ch.stops.map((s) => s.i))), COO = I.coo, END = STOPS.length - 1, T0 = 2016.25, SEAMS = [mo(2017, 8), mo(2020, 10)], CLOSE = 8 * 12, // close up: 8 art px a month
+  PAD = STOPS.map((s) => SCENES[s.scene].pad || 0);
+const BACK = [...STOPS].sort((a, b) => b.h - a.h); // taller landmasses sit behind shorter ones, so overlaps stay visible
+const SKY = ["#a9d6ee", "#a9d6ee", "#a9d6ee", "#1d2a3a"], SOIL = ["#c9705c", "#a3b061", "#5b7691", "#141d29"];
+const SUN = ["..yyy..", ".yyyyy.", "yyyyyyy", "yyyyyyy", "yyyyyyy", ".yyyyy.", "..yyy.."], CLOUD = ["...www....", ".wwwwwww..", "wwwwwwwwww"], JAG = [0, 1, 1, 0, 2, 1, 0, 1];
+const STARS = (() => { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, out = []; for (let k = 0; k < 900; k++) out.push([rnd() * 520 | 0, rnd(), rnd()]); return out; })();
+const mid = (a, b) => Math.round((a + b) / 2), mixn = (a, b, q) => a + (b - a) * q, ez = (q) => (q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2);
+const FLOOR = 30, AX = 30;
+
+const $ = (id) => document.getElementById(id);
+const view = $("view"), cv = $("land"), ctx = cv.getContext("2d"), skyCv = $("sky"), skyCtx = skyCv.getContext("2d"), skyG = G(skyCtx), auraCv = $("aura"), auraCtx = auraCv.getContext("2d"), auraG = G(auraCtx), axis = $("axis"), tip = $("tip"), nowCard = $("now"), heroEl = $("hero"), later = $("later"),
+  tabsEl = $("tabs"), hint = $("hint"), outBtn = $("out"), nextBtn = $("next"), prevBtn = $("prev");
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const labelHTML = (s) => `<h3>${esc(s.org)}</h3><dl${s.list ? ' class="list"' : ""}>${s.roles.map(([r, d]) => `<div><dt>${esc(r)}</dt>${d ? ` <dd>${esc(d)}</dd>` : ""}</div>`).join("")}</dl>`;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+tabsEl.innerHTML = CHAPTERS.map((ch) => `<button type="button" data-go="${ch.id}">${ch.n} ${esc(ch.name)}</button>`).join("")
+  + `<a href="https://meilan.io/">Back to the sky</a>`;
+$("chaps").innerHTML = CHAPTERS.map((ch) => `<button type="button" class="chap" data-go="${ch.id}" aria-label="Chapter ${ch.n}, ${esc(ch.name)}. Zoom in."><small>Chapter ${ch.n}</small><strong>${esc(ch.name)}</strong></button>`).join("");
+$("nodes").innerHTML = STOPS.map((s) => `<button type="button" class="node" aria-label="${esc(s.org)}: ${esc(s.roles.map((r) => r[0]).join("; "))}. Zoom in."></button>`).join("");
+$("stops").innerHTML = STOPS.map((s, i) => `
+  <li class="stop"><button class="scene" data-scene="${s.scene}" aria-label="${esc(s.org)}: ${esc(s.roles.map((r) => r[0]).join("; "))}. Click to ${esc(s.does)}."><canvas width="${W}" height="${H + PAD[i]}" style="aspect-ratio:${W}/${H + PAD[i]}"></canvas></button>
+  <div class="card label">${labelHTML(s.subs ? s.subs[0] : s)}</div></li>`).join("");
+nowCard.innerHTML = `<small>Now</small><b>${esc(STOPS[COO].roles[0][0])}</b><span>${esc(STOPS[COO].org)} · ${esc(STOPS[COO].roles[0][1])}</span><button type="button" id="replay">Play the climb</button>`;
+let ticks = ""; for (let y = Math.ceil(T0); y <= NOW; y++) ticks += `<span data-y="${y}">${y}</span>`;
+axis.innerHTML = ticks + `<span class="is-now">now</span>`;
+const chapEls = [...document.querySelectorAll(".chap")], nodeEls = [...document.querySelectorAll(".node")], stopEls = [...document.querySelectorAll(".stop")], tabEls = [...tabsEl.querySelectorAll("button")],
+  rangeEls = [...document.querySelectorAll(".range")], tickEls = [...axis.querySelectorAll("span")];
+
+// geometry that never changes with zoom: pixel size, heights, the ground line
+let p = 4, Wv = 0, Hv = 0, e = 1, base = 0, oy = 0, nowW = 0, nowH = 0;
+// zoom state: at = -1 for the whole timeline or a chapter index; cur = what is on screen; anim = a stretch in progress
+let at = 0, cur = null, tgt = null, anim = null, pan = 0, L = null, dirty = true;
+// the one Mei-Lan: here = the stop she is at; trip = a journey in progress; cue = a stop whose scene plays once she has arrived
+let here = COO, trip = null, cue = -1, goal = null; // goal = where the camera is gliding to
+const trail = []; // her hops leave dots behind her that fade
+const top = (i) => base - Math.round(STOPS[i].h * e);
+
+function target(v) { // v < 0: the whole timeline fits the screen; otherwise the same picture close up, as one long sideways scroll
+  const close = v >= 0, fut = close ? 74 : Math.max(12, Math.round(56 / p)), ppy = close ? CLOSE : (Math.max(Wv, 300) - fut - 4) / (NOW - T0);
+  return { ppy, off: 3, worldW: Math.ceil(3 + (NOW - T0) * ppy) + 1 + fut, op: STOPS.map(() => (close ? 1 : 0)), z: close ? 1 : 0 };
+}
+const where = (t, time) => t.off + (time - T0) * t.ppy;
+const shift = (t, dx) => Object.assign({}, t, { off: t.off - dx });
+function blend(a, b, q, tf) { // zoom smoothly: the scale changes by ratio, and the focused moment glides to its new place
+  const ppy = a.ppy * Math.pow(b.ppy / a.ppy, q), sx = mixn(where(a, tf), where(b, tf), q);
+  return Object.assign({}, b, { ppy, off: sx - (tf - T0) * ppy, op: a.op.map((x, i) => mixn(x, b.op[i], q)), z: mixn(a.z, b.z, q) }); }
+
+function measure() {
+  const w = view.clientWidth, h = view.clientHeight - AX; if (w < 50 || h < 50) return false;
+  p = clamp(Math.floor(w / 346), 3, 6); Wv = Math.ceil(w / p); Hv = Math.ceil(h / p); oy = h - Hv * p; base = Hv - FLOOR; e = clamp((Hv - FLOOR - 78) / 100, .4, 1.5); // leave sky above the summit
+  [cv, skyCv, auraCv].forEach((c) => { c.width = Wv; c.height = Hv; c.style.width = Wv * p + "px"; c.style.height = Hv * p + "px"; }); view.style.setProperty("--p", p + "px");
+  stopEls.forEach((el, i) => { el.style.transformOrigin = `50% ${(GY + 1 + PAD[i]) * p}px`; el.querySelector(".label").style.top = (GY + 1 + PAD[i] + 3) * p + "px"; });
+  const ov = shift(target(-1), Math.max(0, target(-1).worldW - Wv)), room = where(ov, STOPS[COO].at) * p - 34 - where(ov, SEAMS[1]) * p - 210;
+  nowCard.style.maxWidth = clamp(room, 190, 340) + "px"; nowCard.classList.toggle("tight", room < 330); nowW = nowCard.offsetWidth; nowH = nowCard.offsetHeight;
+  return true;
+}
+
+function zoom(v, focus, instant) { // v < 0: whole timeline; otherwise close up, centred on a stop
+  at = v; tgt = target(v); const max = Math.max(0, tgt.worldW - Wv), tf = STOPS[focus != null ? focus : here].at;
+  pan = v < 0 ? max : clamp(where(tgt, tf) - Wv / 2, 0, max); goal = null;
+  const to = shift(tgt, pan);
+  if (instant || still || !cur) { cur = to; anim = null; } else anim = { from: cur, to, tf, t0: performance.now(), dur: 820 };
+  view.dataset.at = v < 0 ? "map" : "chapter"; view.style.setProperty("--lw", 60 * p + "px");
+  hint.textContent = v < 0 ? "Click anywhere to zoom in." : "Scroll sideways. Click a stop to send Mei-Lan there.";
+  outBtn.hidden = true; hideTip(true); live.forEach((s) => (s.dirty = true)); dirty = true;
+  if (focus != null) travel(focus, { play: true }); // she comes along
+}
+function panBy(dx) { if (!tgt) return; const max = Math.max(0, tgt.worldW - Wv), next = clamp(pan + dx, 0, max); if (next === pan) return; pan = next; anim = null; cur = shift(tgt, pan); dirty = true; }
+
+const hsh = (n) => { const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+const zone = (g, xa, xz, fn) => { xa = clamp(xa, 0, Wv); xz = clamp(xz, 0, Wv); if (xz <= xa) return; const c = g.ctx; c.save(); c.beginPath(); c.rect(xa, 0, xz - xa, Hv); c.clip(); fn(xa, xz); c.restore(); };
+const every = (off, xa, xz, step, fn) => { for (let k = Math.floor((xa - off) / step) - 2; k * step + off < xz + step; k++) fn(k, Math.round(k * step + off)); }; // planted along the world, so it scrolls with it
+const CACTUS = ["..n..", "..n.n", "n.n.n", "n.nnn", "nnn.."], PALM = ["..nn.nn..", ".nnnnnnn.", "nn.nNn.nn", "n..NAN..n", "....A....", "....A....", "...A.....", "...A.....", "...A....."].concat(Array(9).fill("....A...."));
+const ridge = (w) => Math.round(15 + 6 * Math.sin(w / 31) + 3 * Math.sin(w / 11 + 1.3));
+function backdrop(g, b, off) {
+  zone(g, 0, b[2], (xa, xz) => { g.rect(xa, base - 22, xz - xa, 22, "#b9def2"); g.rect(xa, base - 10, xz - xa, 10, "#cbe7f6"); }); // one sky all the way along, paler at the horizon
+  zone(g, 0, b[0], (xa, xz) => { // Origins: high desert at first light
+    every(off, xa, xz, 83, (k, x) => { if (hsh(k + 30) > .6) g.alpha(.85, () => g.spr(CLOUD, x + Math.round(hsh(k + 31) * 40), base - 46 - Math.round(hsh(k + 32) * 60))); });
+    every(off, xa, xz, 61, (k, x) => { if (hsh(k) < .25) return; const w = 16 + Math.round(hsh(k + .3) * 20), h = 9 + Math.round(hsh(k + .7) * 15), bx = x + Math.round(hsh(k + .1) * 24); // far mesas
+      g.rect(bx, base - h, w, h, "#d28f7b"); g.rect(bx + 2, base - h - 2, w - 6, 2, "#d28f7b"); g.rect(bx, base - h + 4, w, 1, "#c98470"); g.rect(bx, base - h + 9, w, 1, "#c98470"); });
+    every(off, xa, xz, 37, (k, x) => { if (hsh(k + 50) < .45) return; const tall = 9 + Math.round(hsh(k + 51) * 6); g.spr(CACTUS.concat(Array(tall - 5).fill("..n..")), x + Math.round(hsh(k + 52) * 20), base - tall, { n: "#5f9a63" }); }); // saguaros
+  });
+  zone(g, b[0], b[1], (xa, xz) => { // Side quests: golden hills, oaks on the far ridge, and palms behind the Quad
+    every(off, xa, xz, 83, (k, x) => { if (hsh(k + 30) > .6) g.alpha(.85, () => g.spr(CLOUD, x + Math.round(hsh(k + 31) * 40), base - 46 - Math.round(hsh(k + 32) * 60))); });
+    for (let x = xa; x < xz; x++) { const w = x - off, far = ridge(w), near = Math.round(7 + 4 * Math.sin(w / 19 + 2.1)); g.rect(x, base - far, 1, far, "#d3ad56"); g.rect(x, base - near, 1, near, "#b8a650"); }
+    every(off, xa, xz, 29, (k, x) => { if (hsh(k + 80) < .5) return; const far = ridge(x - off); g.rect(x - 2, base - far - 3, 5, 3, "#8a9a4e"); g.rect(x - 1, base - far - 4, 3, 1, "#8a9a4e"); });
+    every(off, xa, xz, 31, (k, x) => { if (hsh(k + 120) < .45) return; g.spr(PALM, x + Math.round(hsh(k + 121) * 12), base - 18, { n: "#5f9a63", N: "#3f7448", A: "#9a7b55" }); });
+  });
+}
+function skin(g, s, a, xa, xz, y, off) { // what an island is made of
+  if (s.scene === "stanford" || s.scene === "grad") { g.rect(xa, y, xz - xa, 2, "#a8443f"); g.rect(xa, y + 2, xz - xa, base - y - 2, "#dcbf8f"); // the Quad: red tile over a sandstone arcade
+    for (let x = xa; x < xz; x++) { const m = ((x - a) % 6 + 6) % 6; if (m >= 2 && m <= 4) { const t = y + (m === 3 ? 4 : 5); g.rect(x, t, 1, base - t, "#8a6a48"); } } }
+  else if (s.ci === 0) for (let r = y + 3; r < base; r += 4) g.rect(xa, r, xz - xa, 1, s.band); // sandstone in layers
+  else if (s.ci === 1) { g.rect(xa, y, xz - xa, 2, s.lit); for (let x = xa; x < xz; x++) { const r = hsh(x - off + s.i * 31); if (r < .22) g.px(x, y - 1, s.lit); else if (r > .9) g.px(x, y + 3 + Math.round(r * 40) % Math.max(1, base - y - 4), s.band); } } // turf, with grass standing up along the edge
+}
+function floor(g, b, off) {
+  zone(g, 0, b[0], (xa, xz) => { g.rect(xa, base, xz - xa, 1, "#d9836f"); // sand: ripples and the odd stone
+    every(off, xa, xz, 7, (k, x) => { const r = hsh(k + 200), y = base + 3 + Math.round(hsh(k + 201) * 22); if (r < .5) g.rect(x, y, 2 + Math.round(r * 6), 1, r < .25 ? "#d98672" : "#b86552"); else if (r > .93) g.rect(x, y, 3, 2, "#a85a49"); }); });
+  zone(g, b[0], b[1], (xa, xz) => { // meadow: tufts, a few flowers
+    every(off, xa, xz, 5, (k, x) => { const r = hsh(k + 300), y = base + 2 + Math.round(hsh(k + 301) * 23);
+      if (r < .45) { g.px(x, y, "#c0cc7a"); g.px(x + 1, y - 1, "#c0cc7a"); g.px(x + 2, y, "#c0cc7a"); } else if (r > .9) { g.px(x, y, r > .95 ? "#fbf8f4" : "#e8703a"); g.px(x, y + 1, "#5d9d5c"); } });
+    for (let x = xa; x < xz; x++) if (hsh(x - off + 400) < .35) g.px(x, base - 1, "#b9c574"); });
+}
+
+function render() {
+  const g = G(ctx), warp = (t) => cur.off + (t - T0) * cur.ppy, nowX = Math.round(warp(NOW)), xs = STOPS.map((s) => Math.round(warp(s.at))); // time to x, always a straight line
+  const b = [Math.round(warp(SEAMS[0])), Math.round(warp(SEAMS[1])), nowX + 1], cliff = top(COO);
+  ctx.clearRect(0, 0, Wv, Hv);
+  let x0 = 0; [...b, Wv].forEach((v, i) => { const x1 = clamp(v, 0, Wv); if (x1 > x0) { g.rect(x0, 0, x1 - x0, base, SKY[i]); g.rect(x0, base, x1 - x0, Hv - base, SOIL[i]); x0 = x1; } });
+  b.forEach((v, i) => { if (v < 1 || v >= Wv) return; for (let y = 0; y < Hv; y++) { if (i === 2 && y >= cliff && y < base) continue; const c = y >= base ? SOIL : SKY; if (y & 1) g.px(v - 1, y, c[i + 1]); else g.px(v, y, c[i]); } });
+  const off = Math.round(cur.off);
+  g.spr(SUN, Math.round(warp(2016.7)), base - 17, { y: "#f8dfae" }); // a low sun, coming up behind the mesas
+  backdrop(g, b, off);
+  g.alpha(.85, () => [[.14, 74], [.36, 93], [.55, 66]].forEach(([q, h]) => g.spr(CLOUD, Math.round(b[1] + (b[2] - b[1]) * q), base - Math.round(h * e))));
+  for (const [dx, fy, tint] of STARS) { const x = b[2] + 2 + dx; if (x >= Wv) continue; g.px(x, fy * base | 0, tint > .85 ? "#f2bb45" : tint > .45 ? "#eef1ff" : "rgba(238,241,255,.45)"); }
+  for (const s of BACK) for (const [t0, t1] of s.spans) { // an island: exactly as wide as its dates, as tall as its height; straight sides, so touching means touching in time
+    const a = Math.round(warp(t0)), z = Math.max(a + 2, Math.round(warp(t1))), y = top(s.i); if (z <= 0 || a >= Wv) continue;
+    const xa = Math.max(0, a), xz = Math.min(Wv, z); g.rect(xa, y, xz - xa, base - y, s.c); g.rect(xa, y, xz - xa, 1, s.lit);
+    if (a >= 0) g.rect(a, y, 1, base - y, s.lit); if (z <= Wv) g.rect(z - 1, y + 1, 1, base - y - 1, s.shade);
+    skin(g, s, a, xa, xz, y, off);
+    if (s.h > 80) for (let x = xa; x < xz; x++) g.rect(x, y, 1, Math.round(clamp((s.h - 80) / 16, 0, 1) * 5) + JAG[((x - a) % 8 + 8) % 8], "#fbf8f4"); } // snow near the top
+  floor(g, b, off);
+  const flag = 1 - cur.op[COO];
+  if (flag > .02) g.alpha(flag, () => { const fx = xs[COO] + 9, fy = cliff; g.rect(fx, fy - 12, 1, 12, "k"); g.rect(fx + 1, fy - 12, 4, 1, "r"); g.rect(fx + 1, fy - 11, 5, 1, "r"); g.rect(fx + 1, fy - 10, 4, 1, "r"); g.rect(fx + 1, fy - 9, 2, 1, "R"); });
+  L = { xs, b, nowX, warp };
+  place();
+}
+
+function place() { // everything that is not canvas rides on the same positions
+  const { xs, b, nowX, warp } = L, py = (row) => oy + row * p, show = (el, o) => { el.style.visibility = o < .02 ? "hidden" : "visible"; el.style.opacity = o; };
+  nodeEls.forEach((el, i) => { el.style.transform = `translate(${(xs[i] + .5) * p - 6}px, ${py(top(i)) - 6}px)`; });
+  stopEls.forEach((el, i) => { const o = cur.op[i]; show(el, o); if (o < .02) return; el.style.pointerEvents = o > .9 ? "auto" : "none";
+    el.style.transform = `translate(${(xs[i] - 22) * p}px, ${py(top(i) - GY - 1 - PAD[i])}px) scale(${.25 + .75 * o})`;
+    el.lastElementChild.style.visibility = i === here && !trip ? "inherit" : "hidden"; }); // only the stop she is at wears its label
+  const cardX = xs[COO] * p - 34 - nowW, starts = [Math.round(warp(T0)) - 3, b[0], b[1]], ends = [b[0] * p, b[1] * p, at < 0 ? cardX : nowX * p];
+  chapEls.forEach((el, c) => { const room = ends[c] - 14, left = Math.min(Math.max(14, starts[c] * p + 14), room - Math.min(el.offsetWidth, 240)); // headings ride along, pinned at the left while their chapter is on screen
+    show(el, room > 60 && left < Wv * p ? 1 : 0); el.style.transform = `translateX(${left}px)`; el.style.maxWidth = Math.max(130, room - Math.max(14, starts[c] * p + 14)) + "px"; });
+  const mid_t = T0 + (Wv / 2 - cur.off) / cur.ppy, on = at < 0 ? "timeline" : CHAPTERS[mid_t < SEAMS[0] ? 0 : mid_t < SEAMS[1] ? 1 : 2].id;
+  tabEls.forEach((el) => el.classList.toggle("on", el.dataset.go === on));
+  show(nowCard, 1 - cur.z); nowCard.style.pointerEvents = cur.z < .05 ? "auto" : "none"; nowCard.style.transform = `translate(${cardX}px, ${Math.max(4, py(top(COO)) - nowH - 14)}px)`;
+  show(heroEl, trip || cur.op[here] < .98 ? 1 : 0); // inside a settled scene, the scene draws her
+  if (!trip) { const [hx, hy] = stand(here); heroEl.style.transform = `translate(${hx}px, ${hy}px)`; }
+  const span = (i) => STOPS[i].spans[0].map(warp); // name the long islands while zoomed out
+  const names = [[span(I.match), py(top(I.match)) + 22], [[warp(STOPS[I.wbdesign].spans[0][0]), nowX], py(base) - 30], [span(I.stanford), py(mid(top(I.stanford), base)) - 9]];
+  rangeEls.forEach((el, k) => { const [[xa, xz], y] = names[k]; show(el, 1 - cur.z); el.style.transform = `translate(${(xa + xz) / 2 * p}px, ${y}px) translateX(-50%)`; });
+  const dest = trip ? trip.path[trip.path.length - 1] : here; prevBtn.disabled = dest <= 0; nextBtn.disabled = dest >= END;
+  const tx = tickEls.map((el) => (el.dataset.y ? Math.round(warp(+el.dataset.y)) : nowX + 1) * p);
+  tickEls.forEach((el, k) => { el.style.transform = `translateX(${tx[k]}px)`; el.classList.toggle("mute", k + 1 < tx.length && tx[k + 1] - tx[k] < 40); });
+}
+
+/* moving between zoom levels */
+let expect = null;
+function go(id, focus) { const c = CHAPTERS.findIndex((ch) => ch.id === id); if (focus == null && c >= 0) focus = FIRST[c]; if (focus == null) return; zoom(0, focus);
+  const name = focus != null ? CHAPTERS[STOPS[focus].ci].id : "timeline"; if (location.hash.slice(1) !== name && (location.hash || focus != null)) { expect = name; try { location.hash = name; } catch (err) {} } }
+addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id === expect) { expect = null; return; } go(id); });
+const stopNear = (clientX) => { const x = (clientX - cv.getBoundingClientRect().left) / p; let best = 0; L.xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(L.xs[best] - x)) best = i; }); return best; };
+tabEls.forEach((el) => el.addEventListener("click", () => go(el.dataset.go)));
+chapEls.forEach((el) => el.addEventListener("click", (ev) => { ev.stopPropagation(); go(el.dataset.go); }));
+nodeEls.forEach((el, i) => { el.addEventListener("pointerenter", () => { if (!trip && at < 0) showTip(i); }); el.addEventListener("pointerleave", () => hideTip());
+  el.addEventListener("focus", () => { if (!trip && at < 0) showTip(i); }); el.addEventListener("blur", () => hideTip());
+  el.addEventListener("click", (ev) => { ev.stopPropagation(); go(null, i); }); });
+view.addEventListener("click", (ev) => { if (ev.target === cv && at < 0 && L) go(null, stopNear(ev.clientX)); }); // zoom in on whatever was clicked
+nowCard.addEventListener("click", (ev) => ev.stopPropagation());
+const page = (d) => travel(clamp((trip ? trip.path[trip.path.length - 1] : here) + d, 0, END), { play: true }); // one stop back or forward
+prevBtn.addEventListener("click", (ev) => { ev.stopPropagation(); page(-1); }); nextBtn.addEventListener("click", (ev) => { ev.stopPropagation(); page(1); });
+addEventListener("keydown", (ev) => {
+  if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return; // arrows walk her stop by stop
+  const n = clamp((trip ? trip.path[trip.path.length - 1] : here) + (ev.key === "ArrowRight" ? 1 : -1), 0, END); ev.preventDefault();
+  travel(n, { play: true }); });
+let wheelLock = 0; // close up, the wheel scrolls sideways; zoomed out, wheel up (or a pinch) zooms in where the pointer is
+view.addEventListener("wheel", (ev) => { ev.preventDefault(); goal = null; panBy((Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY) / p); }, { passive: false });
+let drag = null, noClick = false; // drag sideways when the picture is wider than the screen
+view.addEventListener("pointerdown", (ev) => { if (!ev.button && tgt && tgt.worldW > Wv) drag = { x: ev.clientX, s: pan, moved: false }; });
+addEventListener("pointermove", (ev) => { if (!drag) return; const dx = ev.clientX - drag.x; if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; view.classList.add("dragging"); }
+  if (drag.moved) { goal = null; panBy(drag.s - dx / p - pan); } });
+const drop = () => { if (!drag) return; if (drag.moved) { noClick = true; setTimeout(() => (noClick = false), 0); } drag = null; view.classList.remove("dragging"); };
+addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
+view.addEventListener("click", (ev) => { if (noClick) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+
+/* tip over a stop while zoomed out */
+function showTip(i) { nodeEls.forEach((el, k) => el.classList.toggle("at", k === i)); tip.innerHTML = labelHTML(STOPS[i].subs ? STOPS[i].subs[byStop[i].st.k || 0] : STOPS[i]); tip.hidden = false;
+  const y = oy + top(i) * p; tip.style.left = clamp((L.xs[i] + .5) * p, 124, Wv * p - 124) + "px"; tip.style.top = (trip ? Math.max(tip.offsetHeight + 6, y - 44 * p) : at >= 0 ? y - 30 * p : y - 14) + "px"; }
+function hideTip(force) { if (trip && trip.tips && !force) return; tip.hidden = true; nodeEls.forEach((el) => el.classList.remove("at")); }
+
+/* the one Mei-Lan: she stands at a stop, and hops stop to stop to get anywhere else */
+function stand(i) { // where her sprite goes (screen px) at stop i, matching where that stop's scene draws her
+  const sc = byStop[i], o = cur.op[i], k = .25 + .75 * o, ground = (GY + 1 + PAD[i]) * p;
+  const cx = (L.xs[i] - 22) * p + 22 * p + ((sc.hx + 6.5) * p - 22 * p) * k;
+  const gy = oy + (top(i) - GY - 1 - PAD[i]) * p + ground + ((sc.hy + 18 + PAD[i]) * p - ground) * k;
+  return [cx - 10.5 * p, gy - 22 * p]; }
+function travel(dest, o = {}) {
+  if (trip) { here = trip.path[Math.min(trip.k + 1, trip.path.length - 1)]; trip = null; }
+  if (o.play) cue = dest;
+  if (at >= 0 && tgt) goal = clamp(where(tgt, STOPS[dest].at) - Wv / 2, 0, Math.max(0, tgt.worldW - Wv)); // the camera glides to where she is headed
+  if (dest === here || still) { here = dest; return arrive(); }
+  const path = []; for (let i = here; i !== dest; i += dest > here ? 1 : -1) path.push(i); path.push(dest);
+  const when = [0]; for (let k = 0; k + 1 < path.length; k++) when.push(when[k] + clamp(150 + Math.abs(stand(path[k + 1])[0] - stand(path[k])[0]) * .8, 190, 560) * (o.slow || 1)); // a longer hop takes a little longer
+  const total = when[when.length - 1], f = o.slow || total < 1900 ? 1 : 1900 / total; // but a long journey never drags
+  trip = { path, k: 0, t0: performance.now() + (o.wait || 0), when: when.map((w) => w * f), tips: !!o.tips, seen: -1 };
+  hero.st.go = true; live.forEach((s) => (s.dirty = true)); dirty = true;
+  const sc = byStop[dest], t = performance.now(); // a scene can get itself ready while she is on her way
+  if (sc.def.recall && sc.def.recall(sc.st, t, sc.a0 < 0 ? -1 : t - sc.a0, trip.when[trip.when.length - 1] + (o.wait || 0))) sc.a0 = -1; }
+function arrive() { if (tip && !tip.hidden) tip.hidden = true; trip = null; hero.st.go = hero.st.air = false; nowCard.classList.remove("away"); hideTip(true); live.forEach((s) => (s.dirty = true)); dirty = true; }
+function stepTrip(now) { const el = Math.max(0, now - trip.t0), w = trip.when; let k = 0; while (k + 1 < w.length && el >= w[k + 1]) k++; trip.k = k;
+  if (k >= trip.path.length - 1) { here = trip.path[trip.path.length - 1]; return arrive(); }
+  const a = trip.path[k], A = stand(a), B = stand(trip.path[k + 1]), q = (el - w[k]) / (w[k + 1] - w[k]), dx = B[0] - A[0], dy = B[1] - A[1];
+  const y = A[1] + dy * q - Math.sin(Math.PI * q) * (clamp(Math.abs(dx) / p * .42, 3, 46) * p + Math.abs(dy) * .25); // the farther the hop, the higher she jumps
+  here = a; hero.st.air = q > .06 && q < .94; heroEl.style.transform = `translate(${A[0] + dx * q}px, ${Math.round(y / p) * p}px)`;
+  const wx = (A[0] + dx * q) / p + 10.5 - cur.off, wy = (y - oy) / p + 20, last = trail[trail.length - 1]; // art px, measured from the start of time so the trail stays put when the picture scrolls
+  if (!last || Math.hypot(wx - last[0], wy - last[1]) >= 2.2) trail.push([wx, wy, now]);
+  if (trip.tips && at < 0 && trip.seen !== a) { trip.seen = a; showTip(a); } }
+$("replay").addEventListener("click", () => { if (at >= 0 || anim) return; if (trip) arrive(); here = 0; nowCard.classList.add("away"); travel(COO, { slow: 2.2, tips: true, wait: 450 }); }); // play the climb from the start
+
+/* scenes */
+const live = [...document.querySelectorAll(".scene")].map((el) => {
+  const def = SCENES[el.dataset.scene], sc = el.querySelector("canvas"), c2 = sc.getContext("2d");
+  const s = { el, def, cv: sc, g: G(c2), ctx: c2, st: {}, a0: -1, dirty: true, i: el === heroEl ? -1 : I[el.dataset.scene] };
+  if (s.i >= 0) { GHOST = true; def.draw(s.g, 600, -1, {}); GHOST = false; s.hx = ME.x; s.hy = ME.y; // note where this scene puts her
+    el.addEventListener("pointerenter", () => { if (at >= 0 && !trip && s.i !== here) showTip(s.i); }); el.addEventListener("pointerleave", () => hideTip()); }
+  el.addEventListener("click", (ev) => { ev.stopPropagation();
+    if (s.i >= 0 && (s.i !== here || trip)) travel(s.i, { play: true }); // she has to get there first
+    else if (s.a0 < 0 && !trip) s.a0 = performance.now(); });
+  return s;
+});
+const hero = live.find((s) => s.el === heroEl), byStop = []; live.forEach((s) => { if (s.i >= 0) byStop[s.i] = s; });
+function paintScene(s, now) {
+  const ghost = s.i >= 0 && (s.i !== here || !!trip || cur.op[s.i] < .98); // only the stop she is standing at shows her
+  const a = s.a0 < 0 ? -1 : now - s.a0;
+  if (still && a < 0 && !s.dirty && !trip) return;
+  s.dirty = false;
+  const c2 = s.ctx; c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, s.cv.width, s.cv.height); c2.translate(0, s.def.pad || 0);
+  GHOST = ghost; s.def.draw(s.g, still && a < 0 && !trip ? 600 : now, a, s.st); GHOST = false;
+  if (s.i >= 0) { s.hx = ME.x; s.hy = ME.y; } // keep track of where this scene has her, so she steps out of it from the right spot
+}
+function paintSky(now) { // two layers over the land: aura behind the scenes, sky in front. Whatever leaves a little scene is drawn here, on the whole picture
+  for (const c of [skyCtx, auraCtx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, Wv, Hv); } if (!L || cur.z < .98) return;
+  slab(auraG, L.xs[END], top(END) + 1);
+  while (trail.length && now - trail[0][2] > 300) trail.shift(); // a short tail: each dot goes almost as soon as she has passed it
+  for (const [wx, wy] of trail) { const x = Math.round(wx + cur.off); auraG.px(x, Math.round(wy), x > L.nowX ? "#c9d2ee" : "#4a586b"); } // each dot is simply there until its time is up, so they wink out one by one behind her
+  for (const s of live) { if (s.i < 0 || s.a0 < 0 || !(s.def.sky || s.def.back) || L.xs[s.i] < -120 || L.xs[s.i] > Wv + 120) continue; const room = top(s.i) - GY - 1, a = now - s.a0;
+    if (s.def.back) { auraCtx.setTransform(1, 0, 0, 1, L.xs[s.i] - 22, room); s.def.back(auraG, now, a, s.st, room); }
+    if (s.def.sky) { skyCtx.setTransform(1, 0, 0, 1, L.xs[s.i] - 22, room); s.def.sky(skyG, now, a, s.st, room); } }
+  for (const c of [skyCtx, auraCtx]) c.setTransform(1, 0, 0, 1, 0, 0); }
+const onScreen = (s) => (s.i < 0 ? !!trip || cur.op[here] < .98 : cur.op[s.i] > .02 && L.xs[s.i] > -30 && L.xs[s.i] < Wv + 30);
+function frame(now) {
+  if (anim) { const q = Math.min(1, (now - anim.t0) / anim.dur); cur = q >= 1 ? anim.to : blend(anim.from, anim.to, ez(q), anim.tf); if (q >= 1) { anim = null; live.forEach((s) => (s.dirty = true)); } dirty = true; }
+  if (goal != null && !anim && !drag) { const d = goal - pan; if (Math.abs(d) < .6) { pan = goal; goal = null; } else pan += d * .14; cur = shift(tgt, pan); dirty = true; }
+  if (cur && dirty) { dirty = false; render(); }
+  if (trip) stepTrip(now);
+  if (cur) { for (const s of live) if (s.a0 >= 0 && now - s.a0 >= s.def.dur) { s.def.done && s.def.done(s.st); s.a0 = -1; s.dirty = true; } // a scene always runs to its end, watched or not
+    paintSky(now); }
+  for (const s of live) { if (s.i < 0) continue;
+    if (s.def.auto) { const rest = here === s.i && !trip && !anim && s.a0 < 0 && cur.op[s.i] > .98 && !still; // left alone at a stop like this, she starts the next one herself
+      if (!rest) s.idle = 0; else if (!s.idle) s.idle = now; else if (now - s.idle > s.def.auto) { s.a0 = now; s.idle = 0; } }
+    if (s.def.cycle) { const k = s.st.k || 0; // and with nobody there, the stop still moves on to its next thing every few seconds
+      if (s.shown !== k) { if (s.shown != null) s.st.wipe = now; s.shown = k; s.el.nextElementSibling.innerHTML = labelHTML(STOPS[s.i].subs[k]); s.dirty = true; }
+      if (s.a0 >= 0 || (here === s.i && !trip) || still) s.swap = now; else if (!s.swap) s.swap = now; else if (now - s.swap > s.def.cycle) { s.st.k = (k + 1) % s.def.subs.length; s.swap = now; } } }
+  if (cue >= 0 && !trip && !anim) { const s = byStop[cue]; if (here === cue && cur.op[cue] > .98) { if (s.a0 >= 0 && s.def.done) s.def.done(s.st); s.a0 = now; } cue = -1; } // she has arrived: play that scene
+  if (cur) for (const s of live) if (onScreen(s)) paintScene(s, now);
+  requestAnimationFrame(frame);
+}
+
+let timer = 0;
+addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { if (measure()) zoom(at, null, true); }, 120); });
+if (measure()) { const c = CHAPTERS.findIndex((ch) => ch.id === location.hash.slice(1)); zoom(0, c >= 0 ? FIRST[c] : null, true); } // she starts at the summit, in the COO scene
+
+window.__scenes = { SCENES, G, W, H };
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
