@@ -34,7 +34,7 @@
   @media (max-width: 480px) { #swatches { max-width: 220px; } }
   .creator { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 14px; margin-bottom: 12px; }
   .creator .scene { background: var(--band); transition: background-color .2s; }
-  .creator .scene { width: 240px; border-radius: 6px; }
+  .creator .scene { width: 240px; }
   .creator .scene canvas { aspect-ratio: 1; }
   .opts { display: grid; gap: 12px; flex: 1 1 280px; min-width: 0; }
   .opt { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: 6px 10px; }
@@ -44,13 +44,16 @@
   .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
   .seg button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   @media (max-width: 480px) { .opt { grid-template-columns: 1fr; } }
-  .takes { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 16px; align-items: end; }
+  .takes { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 16px; align-items: start; }
   .take { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 4px; min-width: 0; }
-  .scene { width: 100%; }
+  .scene { appearance: none; display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .scene:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .scene canvas { width: 100%; height: auto; }
   .label { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 12px; min-height: 40px; }
   .save { font: inherit; font-size: 12px; color: inherit; background: #fff; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--hair); padding: 5px 9px; cursor: pointer; white-space: nowrap; }
+  @media (pointer: coarse) { .save { font-size: 13px; padding: 10px 14px; } }
   .save:disabled { opacity: .6; cursor: default; }
+  .save:active, .sheet .seg button:active { background: var(--ink); color: #fff; } /* stays pressed while the GIF is made */
   .save:focus-visible, .sheet button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   /* on a phone, a sticker opens here so it can be held and saved to Photos */
   .sheet { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(29, 42, 58, .62);
@@ -61,13 +64,14 @@
   .sheet p { margin: 0; text-align: center; color: var(--soft); font-size: 13px; text-wrap: balance; }
   .sheet .go { background: var(--ink); color: #fff; }
   .stickers .scene { max-width: 216px; }
+  .both .label h2 { flex-basis: 100%; }
   .stickers .label { gap: 4px 8px; padding-left: 10px; flex-wrap: wrap; }
   h2 { font-size: 15px; font-weight: 500; margin: 0; }
 </style>
 
 <div class="wrap">
   <section class="card creator" aria-labelledby="creator-title">
-    <div class="scene" data-scene="rider" role="img" aria-label="Your rider on Claude"><canvas width="40" height="40"></canvas></div>
+    <button type="button" class="scene" id="play-rider" data-scene="rider" aria-label="Your rider on Claude. Tap to play."><canvas width="40" height="40"></canvas></button>
     <div class="opts">
       <h1 id="creator-title">Pick your rider</h1>
       <div class="opt"><span id="l-len">Hair length</span><div class="seg" id="opt-len" role="group" aria-labelledby="l-len"></div></div>
@@ -82,7 +86,7 @@
   </section>
   <header class="card intro">
     <div class="seg" id="opt-ride" role="group" aria-label="Who is in the stickers"><button type="button" id="ride-duo" data-v="duo" aria-pressed="true">Rider and Claude</button><button type="button" id="ride-solo" data-v="solo" aria-pressed="false">Just Claude</button></div>
-    <div><p id="save-note" role="status" hidden>Saving isn't available in this app. Open this page in a browser on a computer.</p></div>
+    <div><p>Tap a sticker to play it.</p><p id="save-note" role="status" hidden>Saving isn't available in this app. Open this page in a browser.</p></div>
     <div class="swatches" id="swatches" role="group" aria-label="GIF backdrop">
       <span>Backdrop</span>
       <button type="button" id="band-transparent" aria-pressed="true">Transparent</button>
@@ -126,7 +130,7 @@ const MEILAN = { len: "long", hair: at(HAIRS, "Brown"), skin: at(SKINS, "Light")
 const Story = (() => {
 const W = 48, H = 48, G = 46, Q = 80; // G: the ground row
 const PAL = { C: "#d97757", D: "#bf6449", L: "#ec9a7b", k: "#151110", b: "#2e2c3a", B: "#1f1d28",
-  g: "#cfcfc7", G: "#94948a", w: "#efefe9", n: "#1b2f4f", u: "#699adf", U: "#3f6bb0", y: "#f2bb45", t: "#7fd0c0", e: "#57a86b", E: "#3f8453", i: "#a4c4ed", c: "#e49a86",
+  g: "#cfcfc7", G: "#94948a", w: "#efefe9", n: "#1b2f4f", u: "#699adf", U: "#3f6bb0", y: "#f2bb45", t: "#7fd0c0", e: "#57a86b", E: "#3f8453", i: "#a4c4ed", j: "#1d417d", J: "#dde8f5", c: "#e49a86",
   o: "#f08a35", f: "#dd4f28", a: "#c9a070", A: "#9c7549", v: "#e2607a", V: "#b9415c", x: "#f9b4c1", z: "#cf4b35", Z: "#a63a29" };
 let buf; const px = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H && PAL[c]) buf[y * W + x] = c; };
 const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
@@ -134,9 +138,9 @@ const spr = (rows, x, y, flip) => rows.forEach((r, j) => [...r].forEach((c, i) =
 const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
 const R = Math.round;
 /* ---------- Claude, three-quarter view: 15 px front, 2 px shaded side ---------- */
-function geo(o) { const h = 12 + (o.dh || 0), w = 15 + (o.dw || 0), bx = 12 + (o.x || 0) - R((o.dw || 0) / 2), bottom = (o.sit ? G : G - 4) - (o.up || 0), top = bottom - h + 1;
-  const f = (r) => R((o.lean || 0) * (h - 1 - r) / (h - 1)), g = (X) => R((o.tilt || 0) * (X - bx - w / 2) / (w + 6));
-  return { h, w, bx, top, bottom, f, g, at: (c, r) => { const X = bx + c + f(r); return [X, top + r + g(X)]; } }; }
+function geo(o) { const h = 12 + (o.dh || 0), w = 15 + (o.dw || 0), bx = 12 + (o.x || 0) - R((o.dw || 0) / 2), k = o.slope || 0, stand = o.skates ? 2 : o.skis ? 1 : 0, bottom = (o.sit ? G : G - 4) - stand - (o.up || 0) - R(k * (45 - bx - w / 2)), top = bottom - h + 1;
+  const f = (r) => R((o.lean || 0) * (h - 1 - r) / (h - 1)), g = (X) => R(((o.tilt || 0) / (w + 6) + k) * (X - bx - w / 2)), gy = (X) => G - R(k * (45 - X)); // slope k: the hill drops k px per px to the right
+  return { k, h, w, bx, top, bottom, f, g, gy, stand, at: (c, r) => { const X = bx + c + f(r); return [X, top + r + g(X)]; } }; }
 function limb(x0, y0, x1, y1, c, d, w, h) { // chunky arm: a block stamped from shoulder to hand, shaded underneath
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
   for (const [cc, dy] of [[d, 1], [c, 0]]) for (let i = 0; i <= n; i++) rect(R(x0 + (x1 - x0) * i / n), R(y0 + (y1 - y0) * i / n) + dy, w, h, cc); }
@@ -145,11 +149,21 @@ function legs(o, m) {
   if (o.run != null) { // [knee-to-foot shift, lift] for each leg; a shift of 1 keeps the 2 px leg in one piece
     const S = [[[-1, 0], [1, 1], [-1, 1], [1, 0]], [[0, 0], [1, 2], [0, 2], [0, 0]], [[1, 1], [-1, 0], [1, 0], [-1, 1]], [[1, 2], [0, 0], [0, 0], [1, 2]]][o.run % 4];
     [-1, 3, 9, 13].forEach((c, i) => { const y = m.bottom + 1 + m.g(m.bx + c), foot = (o.up ? m.bottom + 4 : G) - S[i][1], x = m.bx + c; rect(x, y, 2, Math.max(1, foot - y - 1), "C"); rect(x + S[i][0], Math.max(y + 1, foot - 1), 2, 2, "C"); if (!i) rect(x - 1, y, 1, Math.max(1, foot - y - 1), "D"); }); return; }
-  const st = o.step || [0, 0, 0, 0], len = o.up ? 3 : 4;
-  [[-1, 1], [3, 0], [9, 0], [13, 0]].forEach(([c, dark], i) => { const y = m.bottom + 1 + m.g(m.bx + c), L = o.up ? len : G - y + 1 - st[i]; rect(m.bx + c, y, 2, L, "C"); if (dark) rect(m.bx + c - 1, y, 1, L, "D"); });
+  if (o.kick) { [4, 9].forEach((c) => { const x = m.bx + c, y = m.bottom + 1 + m.g(x); rect(x, y, 2, 3, "C"); skate(x, y + 3); }); return; } // one leg out behind
+  if (o.turn != null) { [3, 8].forEach((c) => { const x = m.bx + c, y = m.bottom + 1; rect(x, y, 2, 3, "C"); skate(x, y + 3); }); return; }
+  const st = o.step || [0, 0, 0, 0], len = o.up || o.skates ? 3 : 4;
+  [[-1, 1], [3, 0], [9, 0], [13, 0]].forEach(([c, dark], i) => { const y = m.bottom + 1 + m.g(m.bx + c), L = o.up ? len : m.gy(m.bx + c) - (o.skates ? 3 : m.stand) - y + 1 - st[i]; rect(m.bx + c, y, 2, L, "C"); if (dark) rect(m.bx + c - 1, y, 1, L, "D"); if (o.skates) skate(m.bx + c, y + Math.max(L, 0)); });
 }
+const skate = (x, y) => { rect(x, y, 2, 2, "g"); px(x, y, "w"); rect(x - 1, y + 2, 4, 1, "G"); };
+const KICKED = ["...G.......", "..GggDDDDDD", ".GgggDDDDDD", "G..GgggDDDD", "G.G........", "..G........"];
+function kickLeg(o, m) { const [x, y] = m.at(-2, m.h - 5), [dx, dy] = o.kick; spr(KICKED, x - 4 + dx, y + dy); }
 const EYES = { open: ["kk", "kk"], blink: ["..", "kk"], narrow: ["kk"], tall: ["kk", "kk", "kk"], happy: [".kk.", "k..k"] };
+// a spin, seen in eighths: [colour, width] from left to right, then where the eyes are
+const TURN = [["D2C15", 5, 13], ["D6C11", 9, 14], ["D9C4", 11], ["C6D7"], ["C15D2"], ["D6C11"], ["D9C4"], ["C11D6", 2, 7]];
+function spun(o, m) { const [seg, ...eyes] = TURN[o.turn % 8], parts = seg.match(/[CD]\d+/g).map((q) => [q[0], +q.slice(1)]), w = parts.reduce((n, q) => n + q[1], 0); let x = m.bx + 7 - (w >> 1); const x0 = x;
+  parts.forEach(([c, n]) => { rect(x, m.top, n, m.h, c); x += n; }); eyes.forEach((e) => rect(x0 + e, m.top + 3, 2, 2, "k")); return [x0, w]; }
 function body(o, m) {
+  if (o.turn != null) { spun(o, m); return; }
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { const r = Y - m.top - m.g(X); if (r < 0 || r >= m.h || Y > G) continue; const c = X - m.bx - m.f(r); if (c < -2 || c >= m.w) continue;
     px(X, Y, c < 0 ? "D" : o.glow && c >= m.w - 2 && r > 1 && r < m.h - 1 ? (o.glow === "ok" ? "y" : "L") : "C"); }
   const e = EYES[o.eyes || "open"], [dx, dy] = o.look || [0, 0];
@@ -160,6 +174,19 @@ function farArm(o, m) { const [x, y] = m.at(m.w - 2, 5), [dx, dy] = o.far || [3,
 function nearArm(o, m) { const [x, y] = m.at(-2, 5), [dx, dy] = o.near || [-3, 0]; if (dx <= 0) { const hy = Math.min(y + dy, G - 3); limb(x, y, x + dx, hy, "C", "D", 3, 3); rect(x + dx, hy, 1, 4, "D"); }
   else { const [sx, sy0] = m.at(6, 7), sy = Math.min(sy0, G - 4), hx = x + dx, hy = Math.min(y + dy, G - 4), n = Math.max(Math.abs(hx - sx), Math.abs(hy - sy), 1); // reaching across the front: outlined so it reads against the body
     for (const [c, a, w, h] of [["D", 1, 5, 5], ["C", 0, 4, 3]]) for (let i = 0; i <= n; i++) rect(R(sx + (hx - sx) * i / n) - (a && i < 1 ? 1 : 0), R(sy + (hy - sy) * i / n) - a, a && i === n ? 4 : w - a, h, c); } }
+
+/* ---------- hats: drawn in Claude's own rows and columns, so they lean and tilt along. The low ones have a rider sitting on them ---------- */
+const HATS = {
+  beanie: { full: ["....jj.j.............", "...jujujj............", "...juuujj............", "....jujjjjjjjj.......", "......jjjujjjujjj....", ".....jjuujjuujjujj...", "....jjuujjuuujjuujj..", "...jjjujjjuujjjuujjj.", "..jjuuujuuujuuujuuujj", "..juuujuuujuuujuuujuj", "..jjjjjjjjjjjjjjjjjjj"],
+    low: [".jj..................", "jujjj.jjjjjjjjjjjj...", "juujjjjuujjjuujjjujj.", ".jjjuuujuuujuuujuuujj", "..juuujuuujuuujuuujuj", "..jjjjjjjjjjjjjjjjjjj"], loose: ["....jjj......", "...juujj.....", "....jjjjj....", "..jjuujjujj..", ".jjuujjuujjj.", ".juujuujuujj.", "jjuujuujuujuj", "jjjjjjjjjjjjj"], brow: "D" },
+  santa: { full: [".........zzzzzz......", ".......zzzzzzzzzz....", ".....zzzzzzzzzzzzz...", "....zzZZzzzzzzzzzzz..", "...zzZ.zzzzzzzzzzzz..", ".wwz..Zzzzzzzzzzzzzz.", "wwww..Zzzzzzzzzzzzzz.", "gwwwgwwwwwwwwwwwwwwww", ".gg.wwwwwwwwwwwwwwwww", "...ggggggggggggggggg."],
+    low: ["......zzzzzzzzzzzz...", "...zzzzzzzzzzzzzzzz..", ".wwzZZZzzzzzzzzzzzzz.", "wwwwwwwwwwwwwwwwwwwww", "gwwgwwwwwwwwwwwwwwwww", ".gggggggggggggggggggg"], brow: "D" } };
+function hat(o, m, solo) { if (!o.hat) return; const H1 = HATS[o.hat], rows = solo ? H1.full : H1.low, n = rows.length, up = o.hatUp || 0;
+  if (o.turn != null) { const [, w] = [0, TURN[o.turn % 8][0].match(/\d+/g).reduce((a, b) => a + +b, 0) + 3], x0 = m.bx + 7 - (w >> 1), back = o.turn % 8 > 2 && o.turn % 8 < 7; for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) { const c = rows[j][Math.floor((back ? w - 1 - i : i) / w * 21)]; if (c !== ".") px(x0 + i, m.top + j - n + 2 - up, c); } return; }
+  if (!up) for (let c = -2; c < m.w; c++) px(...m.at(c, 2), H1.brow);
+  const k = m.w / 15; for (let j = 0; j < n; j++) for (let c = -4; c < m.w + 2; c++) { const q = rows[j][Math.round((c + 4) / (k > 1 ? (m.w + 5) / 20 : 1))]; if (q && q !== ".") { const [x, y] = m.at(c, j - n + 2 - up); px(x, y, q); } } }
+function goggles(o, m) { if (!o.goggles) return; const on = o.goggles === "on", r0 = on ? 2 - (o.slide || 0) : -1, n = on ? 5 : 3; for (let c = -2; c < m.w; c++) for (let r = 0; r < n; r++) { const lens = c > 0 && c < 14, edge = r === 0 || r === n - 1; if (!lens && edge) continue; const g = c + r + (o.glint || 0);
+  px(...m.at(c, r0 + r), !lens || edge || c === 1 || c === 13 ? "b" : on && (g === 7 || g === 8) ? "w" : r > 1 ? "o" : "y"); } }
 
 /* ---------- the rider, three-quarter view, sitting on top; dress() sets hair, skin and clothes ---------- */
 const HEADS = {
@@ -178,7 +205,7 @@ function dress(o) { // o: { len, bottom, shirt, hair, skin, blush, eye, top, bot
 dress({ len: "long", bottom: "skirt", hair: "#5b3a30", skin: "#f3c8a6", blush: "#e49a86", eye: "#151110", top: "#cf4b35", bot: "#2e2c3a" });
 const ARMS = { rest: [[2, 4], [1, 4]], point: [[1, 4], [6, -1]], up: [[-5, -4], [5, -6]], brace: [[3, 4], [2, 4]], cheeks: [[2, -1], [2, -2]], pump: [[2, 3], [4, -6]], wave: [[2, 3], [6, -4]], salute: [[2, 4], [4, -4]], left: [[-5, -1], [1, 4]] };
 function rider(o, m) {
-  const r = o.mei || {}, x = m.bx + m.f(0) + (r.x || 0), y = m.top + m.g(m.bx + 7) - 16 - (r.up || 0), hx = x + (r.hx || 0), hy = y + (r.hy || 0);
+  const r = o.mei || {}, x = m.bx + m.f(0) + (r.x || 0), y = m.top + m.g(m.bx + 7) - 16 - (r.up || 0) - (o.hat ? 4 + (o.hatUp || 0) : 0), hx = x + (r.hx || 0), hy = y + (r.hy || 0);
   const arm = (sx, sy, [dx, dy], d) => { const n = Math.max(Math.abs(dx), Math.abs(dy)); for (let i = 0; i <= n; i++) rect(R(sx + dx * i / n), R(sy + dy * i / n), 2, 2, i >= n ? "s" : d && i < 2 ? d : "r"); };
   const A = ARMS[r.arms || "rest"], long = look.len === "long";
   if (r.arms !== "cheeks") arm(x + 8, y + 10, A[1]);
@@ -188,6 +215,8 @@ function rider(o, m) {
   if (r.hair && look.len !== "short") { const d = long ? 0 : -2; rect(hx - r.hair, hy + 9 + d, 3, long ? 4 : 2, "H"); rect(hx - r.hair + 1, hy + 8 + d, 2, long ? 3 : 2, "h"); }
   spr(HEADS[look.len], hx, hy);
   const e = r.eyes || "open"; [6, 11].forEach((c) => { if (e === "happy") { px(hx + c, hy + 6, "I"); px(hx + c - 1, hy + 7, "I"); px(hx + c + 1, hy + 7, "I"); } else if (e === "blink") px(hx + c, hy + 7, "I"); else rect(hx + c + (r.look || 0), hy + 6 + (r.lookY || 0), 1, 2, "I"); });
+  if (o.hat === "beanie" || o.muffs) { rect(hx + 5, hy - 1, 5, 1, "j"); rect(hx + 3, hy, 2, 1, "j"); rect(hx + 10, hy, 2, 1, "j"); rect(hx + 2, hy + 1, 1, 4, "j"); rect(hx + 12, hy + 1, 1, 1, "j"); rect(hx + 13, hy + 2, 1, 3, "j"); rect(hx + 2, hy + 5, 3, 4, "u"); rect(hx + 2, hy + 5, 1, 4, "j"); rect(hx + 13, hy + 5, 1, 4, "u"); } // earmuffs to match the beanie
+  if (o.hat === "santa") { spr(["A.A", "AAA", ".A.", ".A."], hx + 3, hy - 3); spr(["A.A", "AAA", ".A.", ".A."], hx + 9, hy - 3); }
   if (r.mouth) rect(hx + 8, hy + 8, 2, 1, "m");
   if (r.arms === "salute") { rect(hx + 13, hy + 5, 2, 5, "r"); rect(hx + 11, hy + 4, 4, 2, "s"); }
   arm(x + 4, y + 10, A[0], "R");
@@ -204,14 +233,18 @@ function laptop(o) { const l = o.lap; if (!l) return; const dy = -(l.up || 0), x
     else if (l.ok) rect(lx, y, 5, 1, "e"); else if (l.open === 3 && k % 2 === 0) { const [c, len] = CODE[(l.line || 0) + ((n - k) >> 1) & 7]; rect(lx + 1, y, k === 2 && l.typing ? (l.typing % 4) + 1 : len, 1, c); } }
 }
 const CHECK = ["......ee", ".....eeE", "e...eeE.", "ee.eeE..", ".eeeE...", "..eE...."];
+function turned(o, m) { // the rider in a spin: from the back it's all hair, and the other side is a mirror image
+  const t = o.turn % 8, keep = buf, x = m.bx, back = t > 2 && t < 7; buf = new Array(W * H).fill(null); rider(o, m); const top = buf; buf = keep;
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { let c = top[Y * W + X]; if (!c) continue; const r = Y - (m.top - 20 - (o.hatUp || 0) - ((o.mei || {}).up || 0)); if (back && r < 10 && "sSpIm".includes(c)) c = r > 7 ? "H" : "h"; px(t > 3 ? 2 * x + 14 - X : X, Y, c); } }
 function draw(o, solo) { buf = new Array(W * H).fill(null); const m = geo(o), c = { m, solo, drop: solo ? 14 : 0, near: () => { const [x, y] = m.at(-2, 5), [dx, dy] = o.near || [-3, 0]; return [x + dx, Math.min(y + dy, G - 3)]; }, far: () => { const [x, y] = m.at(m.w - 2, 5), [dx, dy] = o.far || [3, 0]; return [x + dx, Math.min(y + dy, G - 4)]; } };
   (o.back || []).forEach((f) => f(c));
   if (o.lap && o.lap.behind) laptop(o);
-  farArm(o, m); if (!o.sit) legs(o, m);
-  body(o, m); if (o.sit) legs(o, m); if (!solo) rider(o, m);
+  if (o.kick) kickLeg(o, m);
+  if (o.turn == null) farArm(o, m); if (!o.sit) legs(o, m);
+  body(o, m); if (o.goggles === "on") goggles(o, m); hat(o, m, solo); if (o.goggles === "up") goggles(o, m); if (o.sit) legs(o, m); if (!solo) (o.turn != null ? turned : rider)(o, m);
   if (o.lap && !o.lap.behind) laptop(o);
   (o.mid || []).forEach((f) => f(c));
-  nearArm(o, m);
+  if (o.turn == null) nearArm(o, m);
   (o.front || []).forEach((f) => f(c));
   (o.fx || []).forEach(([x, y, w, h, k]) => rect(x, y, w, h, k));
   if (o.check != null) spr(CHECK, 34, G - 22 - o.check);
@@ -256,6 +289,31 @@ const chute = (flat) => (c) => { const cx = c.m.bx + 6 + c.m.f(0), top = c.m.top
   if (!flat) { line(cx - 11, top + 7, cx - 5, top + 14, "G"); line(cx + 11, top + 7, cx + 6, top + 14, "G"); } };
 const streaks = (i, fast) => () => { [[0, 16, 9], [29, 10, 7], [44, 6, 9]].forEach(([o, w]) => { const x = ((o - i * 4) % 60 + 60) % 60 - 10; rect(x, G + 1, w, 1, "i"); }); if (fast) [[3, 22, 7], [20, 30, 5], [36, 38, 6]].forEach(([o, y, w]) => { const x = ((o - i * 5) % 26 + 26) % 26 - 12; rect(x, y, w, 1, "i"); }); };
 const dust = (x, k, dir = -1) => () => { if (k < 4) { puff(x + dir * k * 2, G - 1 - (k > 1 ? 1 : 0), k > 2 ? 1 : 2); if (k > 0) puff(x + dir * (k * 3 + 3), G - 2 - k, 1); } };
+
+/* ---------- winter props ---------- */
+const MINI = { open: ["..k...k..", "..k...k.."], happy: [".k.k.k.k.", "........."], blink: [".........", "..k...k.."], tall: ["..k...k..", "..k...k.."] };
+const mini = (x, y, o = {}) => () => { // a small Claude: 9 wide, 6 tall; y is its bottom row
+  const top = y - 5; rect(x, top, 9, 6, "C"); rect(x - 1, top, 1, 6, "D"); spr(MINI[o.eyes || "open"], x + (o.look || 0), top + 2); if (o.eyes === "happy") { [2, 6].forEach((c) => { px(x + c, top + 2, "k"); px(x + c - 1, top + 3, "k"); px(x + c + 1, top + 3, "k"); [c - 1, c + 1].forEach((q) => px(x + q, top + 2, "C")); }); }
+  const a = o.arms || 0; if (!o.tuck) { rect(x - 3, top + 3 - a, 2, 2, "D"); rect(x + 9, top + 3 - a, 2, 2, "C"); rect(x - 2, top + 3 - a, 1, Math.max(2, a), "D"); rect(x + 9, top + 3 - a, 1, Math.max(2, a), "C"); }
+  if (o.legs != null) [0, 2, 6, 8].forEach((c, i) => rect(x + c, y + 1, 1, 2 - ((o.legs + i) % 2 && o.legs ? 1 : 0), i ? "C" : "D"));
+  if (o.hat) spr(o.hat === 2 ? [".wwwwwww.", "wwiwwwiww"] : ["...ee.....", ".EeeeeeE..", "EeeEeeEee.", "wwwwwwwww."], x, top - (o.hat === 2 ? 2 : 3)); };
+const snow = (x, y, r) => () => disc(x, y, r);
+const disc = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = i * i + j * j, lim = r * r + r * .6; if (d <= lim) px(x + i, y + j, (i - 1.2) ** 2 + (j + 1.2) ** 2 > lim * .95 ? "i" : "J"); } };
+const spray = (x, y, k, dir = 0) => () => { for (let i = 0; i < 9; i++) { const vx = (rnd(i + 3) - .5) * 2.6 + dir * 1.6, vy = -1.2 - rnd(i + 21) * 2.2, X = x + vx * k * 1.5, Y = y + vy * k + .45 * k * k; if (k < 7 && Y <= G) rect(X, Y, k < 3 && i % 2 ? 2 : 1, k < 3 && i % 2 ? 2 : 1, i % 3 ? "J" : "i"); } };
+const loose = (x, y, flip) => (c) => spr(HATS.beanie.loose, x, y, flip);
+const hill = (k, s = 0, sink = 0) => ({ m }) => { for (let X = 1; X < 47; X++) for (let Y = m.gy(X) + 1 + sink; Y < H; Y++) { const d = Y - m.gy(X) - 1 - sink; px(X, Y, d === 0 || (d > 1 && ((X + s) * 7 + d * 13) % 31 < 2) ? "i" : "J"); } };
+const PINE = ["......w.....", ".....ewe....", ".....eeE....", "....wweeE...", "....eeewE...", "...eeeeeE...", "...wweeewE..", "..eeewweeE..", "..eeeeeeeEE.", ".wwweeewweE.", ".eeewweeeeE.", "eeeeeeeeeeEE", ".....AA.....", ".....AA....."];
+const pine = (x, sink = 0) => ({ m }) => spr(PINE, R(x), m.gy(Math.max(0, Math.min(47, x + 6))) - 13 + sink);
+const skis = (o = {}) => ({ m }) => { const air = o.nose || 0, y = (X) => m.bottom + 5 + R((m.k + air) * (X - m.bx - 7)); for (let X = m.bx - 6; X <= m.bx + 21; X++) { const e = X > m.bx + 19 ? X - m.bx - 19 : 0; px(X + 2, y(X) - 1 - e, "Z"); px(X, y(X) - e, X % 9 === 0 ? "y" : "z"); } };
+const pole = (far, dx, dy) => (c) => { const [x, y] = far ? c.far() : c.near(); line(x + 1, y + 1, x + 1 + dx, Math.min(y + 1 + dy, G + 1), "G"); line(x + 1, y - 1, x + 1, y + 1, "k"); const ex = x + 1 + dx, ey = Math.min(y + 1 + dy, G + 1); if (dy > 3) rect(ex - 1, ey - 2, 3, 1, "k"); else px(ex + 1, ey, "k"); };
+const ice = (i) => () => { [[0, 13], [16, 5], [24, 12], [39, 4], [46, 8]].forEach(([o, w]) => { const x = ((o - i * 4) % 60 + 60) % 60 - 6; rect(x, G + 1, w, 1, "i"); }); };
+const FORT = ["..wwww...wwww..", "..wwwi...wwwi..", ".wwwwwwwwwwwww.", ".wwwiwwwwiwwwi.", ".iiiiiiiiiiiii.", "wwwwwwiwwwwwwww", "wwiwwwwwwiwwwwi", "iiiiiiiiiiiiiii"];
+const fort = () => spr(FORT.map((q) => q.replace(/w/g, "J")), 33, G - 7);
+const BOW = [".zz.zz.", "zZzzzZz", ".zzyzz.", "..z.z.."];
+const gift = (x, y, o = {}) => () => { // 15 wide, 11 tall with its lid; y is its bottom row
+  if (o.legs != null) [1, 4, 9, 12].forEach((c, i) => rect(x + c, y + 1, 2, 3 - ((i + o.legs) % 2), i ? "C" : "D"));
+  rect(x, y - 8, 15, 9, "U"); rect(x, y - 8, 2, 9, "j"); [[4, -5], [11, -6], [4, -1], [11, -2]].forEach(([a, b]) => px(x + a, y + b, "u")); if (!o.untied) rect(x + 6, y - 8, 3, 9, "z"); if (!o.open) { lid(x, y - 11, o)(); } else { rect(x + 1, y - 8, 13, 1, "n"); } };
+const lid = (x, y, o = {}) => () => { rect(x - 1, y, 17, 3, "u"); rect(x - 1, y + 2, 17, 1, "U"); rect(x - 1, y, 2, 3, "U"); if (!o.untied) { rect(x + 6, y, 3, 3, "z"); spr(BOW, x + 4, y - 4); } };
 
 /* ---------- the stories ---------- */
 const story = (base, tell) => { const F = []; let t = 0; tell((ms, o = {}) => { F.push([Object.assign({}, o, { x: base + (o.x || 0) }), ms]); t += ms; }, () => t); return F; };
@@ -448,6 +506,147 @@ LIST.fire = { name: "On fire", still: 24, frames: story(4, (add) => {
   add(400, { eyes: "happy", front: wet(1, 1), mei: { eyes: "happy", arms: "pump" } }); add(Q, { eyes: "happy", mei: { eyes: "happy" } }); settle(add);
 }) };
 
+const SKATE = { hat: "beanie", skates: 1 };
+LIST.skate = { name: "Skate", still: 52, frames: story(4, (add) => {
+  let s = 0; const go = (ms, o = {}, d = 0, more = {}) => { s += d; const back = [ice(s)].concat(more.back || []); add(ms, Object.assign({}, SKATE, o, { back, front: more.front })); };
+  go(480); go(Q, { eyes: "blink", mei: { eyes: "blink" } }); go(160);
+  // whoa, whoa, whoa
+  [[-2, [2, 1, 0, 0]], [-3, [2, 2, 0, 0]], [2, [0, 0, 1, 2]], [3, [0, 0, 2, 2]], [-2, [2, 1, 0, 0]], [2, [0, 0, 1, 2]]].forEach(([l, step], i) => go(i === 1 || i === 3 ? 160 : Q, { lean: l, tilt: l > 0 ? 1 : -1, step, eyes: "tall", near: i % 2 ? [-3, -6] : [-3, -2], far: i % 2 ? [4, -3] : [4, -7], mei: { arms: i % 2 ? "up" : "wave", mouth: 1, hx: l > 0 ? -1 : 1 } }));
+  go(320, { dh: -2, dw: 1, near: [-3, 2], far: [4, 2], mei: { arms: "brace" } }); go(160, { look: [1, 0], dh: 1, mei: { look: 1 } });
+  // finds its feet: push, glide, push, glide
+  for (let p = 0; p < 4; p++) { const w = p % 2; go(Q, { dh: -2, lean: 2, look: [1, 0], step: w ? [0, 0, 1, 1] : [1, 1, 0, 0], near: w ? [-3, 2] : [-1, 4], far: w ? [4, -2] : [3, 3], mei: { hx: 1, hy: 1, arms: "point" } }, 1); go(Q, { lean: 3, look: [1, 0], step: w ? [0, 0, 2, 2] : [2, 1, 0, 0], near: w ? [-3, 0] : [-2, 3], far: w ? [4, -4] : [3, 2], mei: { hx: 1, hair: 1, arms: "point" } }, 1, { back: [spray(w ? 26 : 10, G, 1, -1)] }); go(160, { lean: 2, dh: 1, look: [1, 0], step: w ? [0, 0, 1, 1] : [1, 1, 0, 0], near: [-3, -1], far: [4, -2], mei: { hair: 1, arms: "point" } }, 1, { back: [spray(w ? 22 : 6, G, 3, -1)] }); }
+  // one long glide, leg out behind
+  for (let i = 0; i < 11; i++) go(i === 5 ? 160 : 120, { kick: [-5, i < 2 ? 2 - i : -(i % 6 === 3 ? 1 : 0)], lean: 2, dh: i % 6 === 3 ? 1 : 0, eyes: i > 5 ? "happy" : "open", look: [1, 0], near: [-3, -3], far: [4, -3], mei: { arms: i > 2 ? "up" : "point", hair: 1 + (i >> 1) % 2, hx: 1, eyes: i > 5 ? "happy" : "open", mouth: i > 2 } }, 1);
+  // and the big one: down, up, twice round
+  go(Q, { dh: -3, dw: 2, look: [1, 0], near: [-3, 3], far: [4, 3], mei: { arms: "brace", hy: 1 } }, 1); go(160, { dh: -4, dw: 2, eyes: "narrow", near: [-3, 3], far: [4, 3], mei: { arms: "brace", hy: 1 } }, 1);
+  [2, 4, 6, 7, 8, 8, 8, 8, 7, 7, 6, 5, 3, 1].forEach((up, i) => go(i < 2 ? Q : 70, { up, turn: (i * 1.25 + 1 | 0) % 8, hatUp: i > 8 ? 1 : 0, mei: { arms: "up", mouth: 1 } }, i > 8 ? 1 : 0)); // 30 steps of ice in all, so it lines up again
+  go(Q, { dh: -3, dw: 1, kick: [-5, 2], eyes: "blink", near: [-3, -2], far: [4, -2], mei: { hy: 1, arms: "up", up: 1 } }, 0, { front: [spray(20, G, 1), spray(26, G, 1, 1)] }); go(Q, { dh: -1, kick: [-6, 0], eyes: "happy", near: [-3, -5], far: [4, -5], mei: { arms: "up", eyes: "happy" } }, 0, { front: [spray(20, G, 3), spray(26, G, 3, 1)] });
+  go(560, { kick: [-6, -1], tilt: 1, eyes: "happy", near: [-3, -7], far: [4, -7], mei: { arms: "up", eyes: "happy", mouth: 1 } });
+  go(Q, { dh: -2, eyes: "happy", mei: { eyes: "happy", hy: 1 } }); go(240, { eyes: "happy", mei: { eyes: "happy" } }); go(Q, { dh: -1, eyes: "blink", mei: { eyes: "blink", hy: 1 } }); go(400);
+}) };
+
+LIST.ski = { name: "Ski", still: 40, frames: story(4, (add) => {
+  let s = 0; const planted = [pole(true, 2, 9)], base = { hat: "beanie", skis: 1, goggles: "up" };
+  const go = (ms, o = {}, k = 0, d = 0, t = null, air = 0, sink = 0) => { s += d; const trees = t == null ? [] : [].concat(t).map((x) => pine(x, sink)), dy = o.poles; delete o.poles; add(ms, Object.assign({}, base, o, { slope: k, back: [...trees, hill(k, s, sink), ...(dy ? [pole(true, dy[2], dy[3])] : planted), ...(o.back || [])], front: [skis({ nose: air }), pole(false, dy ? dy[0] : -2, dy ? dy[1] : 9), ...(o.front || [])] })); };
+  go(480); go(Q, { eyes: "blink", mei: { eyes: "blink" } }); go(160);
+  // that's a long way down. goggles on
+  go(Q, { look: [1, 0], tilt: 1, mei: { look: 1 } }); go(400, { look: [1, 1], tilt: 1, lean: 2, eyes: "tall", mei: { look: 1, hx: 1 } }); go(Q, { eyes: "blink" }); go(240, { mei: { arms: "pump" } });
+  go(Q, { goggles: "on", slide: 2, glint: 30, mei: { arms: "pump" } }); go(Q, { goggles: "on", dh: 1, glint: 6, mei: { arms: "pump", mouth: 1 } }); for (let i = 0; i < 4; i++) go(i === 3 ? 240 : Q, { goggles: "on", glint: 4 - i * 4, mei: { arms: "pump", mouth: 1 } });
+  // push, push, and over the edge
+  const on = (o) => Object.assign({ goggles: "on", glint: 30 }, o);
+  for (let i = 0; i < 2; i++) { go(Q, on({ dh: 1, lean: 2, near: [-1, -3], far: [4, -3], poles: [3, 9, 3, 9], mei: { arms: "point", hx: 1 } }), 0, 1); go(160, on({ dh: -3, lean: 3, near: [-3, 3], far: [3, 3], poles: [-5, 6, -4, 6], mei: { arms: "point", hx: 1, hy: 1, hair: 1 } }), 0, 3); }
+  const tuck = (i, o = {}) => on(Object.assign({ dh: -3 + (i % 4 === 1 ? 1 : 0), lean: 3, near: [-2, 2], far: [3, 1], poles: [-8, -1, -7, -2], glint: 12 - (i % 12) * 2, mei: { arms: i % 8 < 4 ? "point" : "up", hair: 1 + (i >> 1) % 2, hx: 1, hy: i % 2, mouth: i > 3 } }, o));
+  [.05, .1, .15].forEach((k, i) => go(Q, tuck(i), k, 3, 50 - i * 5));
+  for (let i = 0; i < 16; i++) go(Q, tuck(i, { x: [0, 1, 2, 2, 1, 0, -1, -1][i >> 1], back: [spray(8, 36, 1 + i % 3, -1)] }), .18, 4, [35 - i * 5, 70 - i * 5, 104 - i * 5]);
+  // a jump
+  [2, 4, 6, 7, 8, 8, 8, 7, 6, 4, 2].forEach((up, i) => { const a = i / 10, big = i > 1 && i < 9; go(i > 3 && i < 7 ? 110 : Q, on({ up: R(up * .4), dh: big ? 0 : -1, tilt: R(-5 + a * 6), lean: 0, near: big ? [-3, -5] : [-3, 0], far: big ? [4, -5] : [4, 0], poles: [-6, -3, 6, -3], glint: 10 - i * 2, mei: { arms: "up", mouth: 1, up: big ? 0 : 1, hair: 1, kick: 1 + i % 2, eyes: "happy" } }), .18, 4, [24 - i * 5, 60 - i * 5], -.22 + a * .26, R(up * .75)); }); // the hill drops away, so nobody leaves the frame
+  go(Q, tuck(0, { dh: -5, dw: 2, lean: 1, near: [-3, 0], far: [4, 0], front: [spray(10, 38, 1, -1), spray(26, 42, 1, 1)], mei: { arms: "up", hy: 1, mouth: 1 } }), .18, 4, 5); go(Q, tuck(0, { dh: -3, front: [spray(8, 38, 3, -1), spray(26, 42, 3, 1)], mei: { arms: "up", hair: 1, mouth: 1, up: 1 } }), .18, 4, 0);
+  [.14, .1, .06, .03].forEach((k, i) => go(Q, tuck(i), k, 3, -5 - i * 5));
+  // hockey stop
+  for (let i = 0; i < 5; i++) go(i === 4 ? 160 : Q, on({ lean: -4 + i, dh: -3 + (i >> 1), near: [-3, -2], far: [4, -2], poles: [-5, 5, 5, 5], front: [spray(33, G, i + 1, 1), spray(29, G, i + 1, 1), spray(37, G, i, 1)], mei: { arms: "brace", hx: 2 - (i >> 1), hy: 1 } }), 0, i < 2 ? 2 : 0);
+  go(Q, on({ slide: 2, eyes: "happy", near: [-3, -2], far: [4, -2], poles: [-3, -6, 3, -6] })); go(Q, { dh: 1, eyes: "happy", near: [-3, -5], far: [4, -5], poles: [-2, -8, 2, -8], mei: { up: 1, eyes: "happy", arms: "up", mouth: 1 } }); go(560, { eyes: "happy", near: [-3, -5], far: [4, -5], poles: [-2, -8, 2, -8], mei: { eyes: "happy", arms: "up", mouth: 1 } });
+  go(Q, { dh: -1, eyes: "blink", mei: { eyes: "blink", hy: 1 } }); go(400);
+}) };
+
+LIST.snowman = { name: "Snowman", still: 59, frames: story(0, (add) => {
+  const B = { hat: "beanie" }, a = (ms, o = {}, b = B) => add(ms, Object.assign({}, b, o)), big = snow(39, 41, 5), mid = snow(39, 33, 4), top = snow(39, 27, 3);
+  a(480); a(Q, { eyes: "blink", mei: { eyes: "blink" } }); a(160, { look: [1, 0], mei: { look: 1 } });
+  // pat a snowball together
+  for (let i = 0; i < 6; i++) a(i % 2 ? 120 : Q, { dh: -3, lean: 3, tilt: 1, look: [1, 1], near: [16, i % 2 ? 6 : 3], far: [3, i % 2 ? 2 : 5], mid: [snow(33, G - 1 - (i >> 2), 1 + (i >> 2))], mei: { hx: 1, look: 1, hy: i % 2 } });
+  // and roll it up
+  for (let i = 0; i < 14; i++) { const r = 2 + Math.min(3, i / 3.5 | 0), th = i * .9, cx = 34 + r, cy = G - r; a(Q, { run: i % 4, lean: 3, dh: i % 2 ? -1 : 0, look: [1, 0], eyes: i % 9 === 6 ? "blink" : i > 8 ? "narrow" : "open", near: [15, 1 + i % 2], far: [4, 1], back: [streaks(i, false), ...(i > 2 ? [dust(12, i % 4)] : [])], mid: [snow(cx, cy, r), () => { [0, 2.1, 4.2].forEach((p) => px(cx + Math.cos(th + p) * (r - 1.6), cy + Math.sin(th + p) * (r - 1.6), "u")); }], mei: { arms: "point", hy: i % 2, hx: 1, hair: 1, mouth: i > 8 } }); }
+  a(Q, { dh: -2, back: [big, streaks(14, false)], near: [15, 0], mei: { hy: 1 } }); a(320, { eyes: "happy", look: [0, 0], back: [big], mei: { eyes: "happy" } });
+  // the middle goes on top
+  for (let i = 0; i < 4; i++) a(i % 2 ? 120 : Q, { dh: -3, lean: 2, look: [1, 1], near: [13, i % 2 ? 6 : 4], back: [big], front: [snow(29, G - 2, 2 + (i >> 1))], mei: { look: 1, hy: i % 2 } });
+  a(Q, { dh: -1, near: [14, 0], eyes: "narrow", back: [big], front: [snow(30, 37, 4)], mei: { arms: "brace" } }); a(160, { dh: -2, lean: -1, x: 1, near: [14, -2], eyes: "narrow", back: [big], front: [snow(31, 34, 4)], mei: { arms: "cheeks", mouth: 1 } }); a(Q, { up: 2, dh: 2, near: [17, -5], back: [big], front: [snow(35, 28, 4)], mei: { arms: "up", mouth: 1 } }); a(Q, { dh: -1, lean: 1, near: [18, -3], back: [big, snow(39, 34, 4)], mei: { hy: 1 } }); a(240, { back: [big, mid] });
+  // toss the head up
+  a(Q, { dh: -3, look: [1, 1], near: [12, 5], back: [big, mid], front: [snow(28, G - 2, 2)] }); a(240, { dh: -4, dw: 1, look: [1, -1], near: [13, 2], back: [big, mid], front: [snow(29, 40, 3)], mei: { arms: "brace", lookY: -1 } });
+  [[31, 28], [34, 17], [37, 12], [39, 15], [39, 21]].forEach(([x, y], i) => a(i === 2 ? 120 : Q, { up: i < 2 ? 1 : 0, dh: i < 2 ? 2 : 1, look: [1, -1], near: [i < 3 ? -2 : -3, -6], far: [4, -8], back: [big, mid, snow(x, y, 3)], mei: { arms: "up", look: 1, lookY: -1, mouth: 1 } }));
+  a(Q, { up: 1, eyes: "tall", look: [1, 0], back: [snow(39, 42, 5), snow(39, 35, 4), snow(39, 30, 3)], mei: { up: 1 } }); a(Q, { look: [1, 0], back: [big, mid, snow(39, 26, 3)] }); a(240, { look: [1, 0], back: [big, mid, top] });
+  // sticks, buttons, a face
+  const sticks = () => { line(35, 33, 31, 30, "A"); px(31, 29, "A"); px(30, 31, "A"); line(43, 33, 46, 30, "A"); px(46, 29, "A"); }, buttons = () => { [[38, 32], [38, 35], [38, 39]].forEach(([x, y]) => px(x, y, "k")); }, eyes = () => { px(37, 26, "k"); px(40, 26, "k"); }, nose = () => { rect(35, 28, 4, 1, "o"); px(38, 27, "o"); };
+  const S0 = [big, mid, top], S1 = [...S0, sticks], S2 = [...S1, buttons], S3 = [...S2, eyes], man = [...S3, nose], poke = (y) => ({ near: [17, y], lean: 2, look: [1, 0], mei: { look: 1, hx: 1 } });
+  [[S1, 0], [S2, 1], [S3, -5], [man, -4]].forEach(([b, y]) => { a(Q, Object.assign(poke(y), { back: b })); a(160, { back: b, look: [1, 0], mei: { look: 1 } }); });
+  // something's missing... the hat!
+  a(400, { tilt: -2, look: [1, 0], near: [5, 3], back: man, mei: { arms: "cheeks", hx: -1, look: 1 } }); a(160, { dh: 1, eyes: "tall", look: [0, -1], back: man, mei: { arms: "pump", mouth: 1, lookY: 1 } });
+  const M = { muffs: 1 }, wearing = [...man, loose(33, 17)];
+  a(Q, { hatUp: 2, near: [-1, -8], far: [3, -8], eyes: "tall", back: man, mei: { up: 3, arms: "up", mouth: 1 } }); a(Q, { far: [5, -8], look: [1, -1], back: man, front: [loose(25, 21)], mei: { up: 6, arms: "up", mouth: 1, hair: 1 } }, M); a(Q, { up: 1, dh: 1, far: [5, -10], look: [1, -1], back: man, front: [loose(31, 12)], mei: { up: 3, arms: "up", mouth: 1 } }, M);
+  a(Q, { far: [4, -6], back: [...man, loose(33, 18)], look: [1, 0], mei: { hy: 1, arms: "brace" } }, M); a(160, { eyes: "happy", back: wearing, mei: { eyes: "happy" } }, M); a(640, { eyes: "happy", near: [-3, -5], far: [4, -5], back: wearing, mei: { eyes: "happy", arms: "up", mouth: 1 } }, M);
+  // brr... ah... ah... CHOO
+  for (let i = 0; i < 7; i++) a(Q, { x: i % 2, dh: -2, eyes: i > 5 ? "blink" : "narrow", near: [1, 2], far: [0, 3], back: wearing, mei: { arms: "cheeks", hy: 1, hx: i % 2 } }, M);
+  a(160, { lean: -2, dh: 1, eyes: "blink", look: [0, -1], back: wearing, mei: { hx: -1, look: -1, arms: "brace" } }, M); a(Q, { lean: -1, eyes: "blink", back: wearing }, M); a(400, { lean: -4, tilt: -1, dh: 2, eyes: "blink", look: [0, -1], near: [-3, -2], far: [4, -2], back: wearing, mei: { hx: -1, arms: "cheeks", mouth: 1 } }, M);
+  const gust = (k) => () => { [[31, 36, 5], [30, 33, 4], [32, 39, 6], [31, 30, 3]].forEach(([x, y, w]) => rect(x + k * 4, y, w, 1, "i")); };
+  a(Q, { lean: 5, dh: -4, dw: 1, eyes: "blink", look: [1, 1], near: [-3, -3], far: [4, -3], back: [snow(40, 41, 5), snow(41, 33, 4), snow(42, 27, 3), () => { [[40, 26], [43, 26], [40, 32], [39, 39]].forEach(([x, y]) => px(x, y, "k")); rect(38, 28, 4, 1, "o"); line(37, 32, 33, 27, "A"); line(45, 33, 47, 28, "A"); }, loose(35, 13)], front: [gust(0)], mei: { up: 3, hx: 2, arms: "up", mouth: 1, hair: 2 } }, M);
+  a(Q, { lean: 5, dh: -3, dw: 1, eyes: "blink", look: [1, 1], near: [-3, -2], far: [4, -2], back: [snow(41, 42, 4), snow(44, 32, 3), () => { rect(44, 24, 3, 1, "o"); line(36, 27, 39, 24, "A"); line(45, 38, 47, 35, "A"); }, loose(33, 7)], front: [gust(1), spray(38, 38, 2), spray(42, 32, 2)], mei: { up: 4, arms: "up", mouth: 1, hair: 1 } }, M);
+  // the hat comes back down
+  const PILE = [[], ["..JJJ..", ".iJJJJ."], ["....JJJ....", "..iJJJJJJ..", ".iiJJJJJJJ."], [".....JJJ.....", "...iJJJJJ.J..", "..iJJJJJJJJJ.", ".iiJJJJJJJJJJ", "iiiiJJJJJJJJJ"]], pile = (n) => () => { const q = PILE[n]; if (n) spr(q, 40 - (q[0].length >> 1), G + 1 - q.length); }, w3 = [pile(3)];
+  [[30, 3, 0], [26, 1, 1], [21, 2, 0], [17, 6, 1]].forEach(([x, y, f], i) => a(i === 1 ? 160 : Q, { lean: 2 - i, eyes: "tall", look: [i < 2 ? 1 : 0, -1], back: [...w3, (c) => loose(x, y + (c.solo ? 8 + i * 2 : 0), f)(c)], front: i < 3 ? [spray(39, 38, 4 + i)] : [], mei: { lookY: -1, arms: i < 2 ? "up" : "rest" } }, M));
+  const plop = (dy) => (c) => loose(c.m.bx + (c.solo ? 1 : 2), c.solo ? c.m.top - 7 + dy : c.m.top - 18 + dy)(c); // on Claude's head, or on the rider's
+  a(Q, { dh: -2, eyes: "blink", back: w3, front: [plop(0)], mei: { hy: 0, eyes: "blink" } }, M); a(400, { look: [0, -1], back: w3, front: [plop(0)], mei: { arms: "brace" } }, M);
+  a(Q, { hatUp: 2, dh: -1, eyes: "blink", near: [-1, -8], far: [3, -8], back: w3, mei: { up: 3, arms: "up", mouth: 1 } }); a(Q, { dh: -2, eyes: "blink", back: w3, mei: { hy: 1 } });
+  a(400, { look: [1, 0], back: w3, mei: { look: 1 } }); a(Q, { eyes: "happy", dh: -1, back: w3, mei: { eyes: "happy" } }); for (let i = 0; i < 4; i++) a(120, { eyes: "happy", dh: i % 2 ? -1 : 0, near: [-3, -2], far: [4, -2], back: [pile(3 - (i >> 1))], mei: { eyes: "happy", hy: i % 2, arms: "cheeks", mouth: 1 } }); a(Q, { eyes: "happy", back: [pile(1)], mei: { eyes: "happy" } });
+  a(Q, { dh: -1, eyes: "blink", mei: { eyes: "blink", hy: 1 } }); a(400);
+}) };
+
+LIST.snowball = { name: "Snowball fight", still: 36, frames: story(0, (add) => {
+  const a = (ms, o = {}, kid, front = []) => add(ms, Object.assign({ hat: "beanie" }, o, { back: [...(kid ? [mini(36, kid[0], Object.assign({ hat: 1, tuck: kid[0] > 41 }, kid[1]))] : []), ...(kid && kid[2] ? [kid[2]] : []), fort], front: (o.front || []).concat(front) }));
+  a(480); a(Q, {}, [45]); a(160, {}, [43]); a(Q, { eyes: "blink", mei: { eyes: "blink" } }, [41, { look: -1 }]); a(240, {}, [41, { look: -1 }]);
+  // incoming
+  a(Q, {}, [38, { arms: 5 }, snow(40, 28, 2)]); a(320, {}, [37, { arms: 5, eyes: "happy" }, snow(40, 27, 2)]);
+  a(Q, { look: [1, 0], mei: { look: 1 } }, [38, { eyes: "happy" }], [snow(34, 25, 2)]); a(Q, { look: [1, 0], eyes: "tall", dh: 1, mei: { look: 1, mouth: 1 } }, [38, { eyes: "happy" }], [snow(28, 29, 2)]);
+  const face = (n) => ({ m }) => { [[11, 4, 3], [6, 4, 2], [13, 7, 1], [3, 5, 1]].slice(0, n).forEach(([c, r, q]) => disc(...m.at(c, r), q)); };
+  a(Q, { lean: -4, tilt: -1, eyes: "blink", near: [-3, -4], far: [4, -4], front: [face(4), spray(26, 32, 1)], mei: { up: 2, arms: "up", mouth: 1, hx: -1 } }, [38, { eyes: "happy" }]); a(Q, { lean: -3, eyes: "blink", near: [-3, -2], far: [4, -2], front: [face(4), spray(26, 32, 3)], mei: { arms: "up", mouth: 1 } }, [37, { eyes: "happy", arms: 2 }]);
+  for (let i = 0; i < 4; i++) a(120, { eyes: "blink", front: [face(4)], mei: { lookY: 1, arms: "cheeks", look: i > 1 ? 1 : 0 } }, [38 - i % 2, { eyes: "happy", arms: i % 2 * 2 }]);
+  for (let i = 0; i < 5; i++) a(Q, { x: i % 2 ? 1 : -1, lean: i % 2 ? 2 : -2, eyes: "blink", front: [face(3 - (i >> 1)), spray(22, 34, i + 1, i % 2 ? 1 : -1)], mei: { arms: "brace", hx: i % 2 ? -1 : 1 } }, [38, { eyes: "happy" }]);
+  a(400, { eyes: "narrow", look: [1, 0], tilt: 1, mei: { look: 1, arms: "point", mouth: 1 } }, [39, { eyes: "tall" }]);
+  // scoop one up
+  for (let i = 0; i < 6; i++) a(i % 2 ? 120 : Q, { dh: -3, lean: 2, look: [0, 1], near: [i % 2 ? 9 : 12, 6], far: [2, 4], front: [snow(28, G - 2, 1 + (i >> 1))], mei: { lookY: 1, hy: i % 2 } }, i < 3 ? [42] : [38, { arms: 5 }, snow(40, 28, 2)]);
+  // duck! (someone doesn't)
+  a(Q, { dh: -3, look: [1, -1], eyes: "tall", near: [9, 5], front: [snow(27, G - 2, 3)], mei: { look: 1 } }, [38, { eyes: "happy" }], [snow(34, 24, 2)]);
+  const over = (i) => (c) => { if (c.solo) { const x = [27, 19, 11, 3, -5][i]; if (x != null) disc(x, 22 + (i > 2 ? 1 : 0), 2); } else if (!i) disc(30, 23, 2); else if (i < 6) { const hx = c.m.bx + c.m.f(0), hy = c.m.top - 20 - (i === 1 ? 1 : 0); disc(hx + 10, hy + 6, 3); disc(hx + 7, hy + 8, 1); spray(hx + 11, hy + 6, i)(c); } };
+  for (let i = 0; i < 6; i++) a(i > 4 ? 240 : Q, { dh: i < 5 ? -6 : -3, dw: i < 5 ? 2 : 0, eyes: i < 5 ? "blink" : "open", look: [0, i < 5 ? 0 : -1], near: [9, 5], front: [snow(27, G - 2, 3), over(i)], mei: i ? { eyes: "blink", arms: i < 4 ? "up" : "brace", hx: i < 3 ? -1 : 0, mouth: 0 } : { mouth: 1, look: 1 } }, [38, { eyes: "happy", arms: i % 2 * 2 }]);
+  // right. a big one
+  a(Q, { near: [9, 0], eyes: "narrow", look: [1, 0], front: [snow(26, 38, 4), (c) => { if (!c.solo) { const x = c.m.bx + 11, y = c.m.top - 13; disc(x, y, 1); spray(x, y, 2, 1)(c); } }], mei: { arms: "brace", eyes: "blink", hx: 1 } }, [39]); const wind = (c) => { const [x, y] = c.near(); disc(Math.max(5, x), y - 4, 4); };
+  a(Q, { near: [-2, -4], lean: -1, eyes: "narrow", look: [1, 0], front: [wind], mei: { look: 1, arms: "point", mouth: 1 } }, [39, { eyes: "tall" }]); a(480, { near: [-3, -7], lean: -3, tilt: -1, dh: 2, eyes: "narrow", look: [1, 0], front: [wind], mei: { look: 1, arms: "point", mouth: 1, hx: -1 } }, [39, { eyes: "tall" }]);
+  const thrown = { near: [18, -1], lean: 4, tilt: 1, dh: -1, eyes: "tall", look: [1, 0], mei: { hx: 2, hair: 2, arms: "point", mouth: 1 } };
+  a(Q, thrown, [39, { eyes: "tall" }], [snow(33, 25, 4)]); a(Q, Object.assign({}, thrown, { lean: 3 }), [39, { eyes: "blink" }], [snow(39, 31, 4)]);
+  for (let i = 0; i < 6; i++) a(i > 4 ? 400 : Q, { near: i < 2 ? [17, 2] : [-3, 0], lean: i < 2 ? 2 : 0, look: [1, 0], eyes: i > 1 ? "tall" : "open", mei: { look: 1, arms: i > 1 ? "cheeks" : "point" } }, [40, { eyes: "blink", hat: 2 }], [snow(40, i < 2 ? 34 : 33, i < 2 ? 3 : 2), spray(40, 33, i + 1), spray(37, 34, i + 1, -1), spray(43, 34, i + 1, 1)].slice(i > 4 ? 0 : 0, i > 4 ? 1 : 4));
+  a(160, { look: [1, 0], mei: { look: 1 } }, [40, { eyes: "open", hat: 2 }]); a(Q, { look: [1, 0], mei: { look: 1 } }, [38, { eyes: "happy", hat: 1, arms: 3 }], [spray(40, 30, 1)]);
+  // truce
+  for (let i = 0; i < 8; i++) a(i === 7 ? 400 : 120, { up: i % 2 ? 0 : 2, dh: i % 2 ? -1 : 1, eyes: "happy", near: [-3, i % 2 ? -3 : -7], far: [4, i % 2 ? -3 : -7], mei: { eyes: "happy", arms: "up", mouth: 1, hy: i % 2 } }, [i % 2 ? 38 : 36, { eyes: "happy", arms: i % 2 ? 1 : 3 }], i < 5 ? [spray(40, 30, i + 2)] : []);
+  a(160, { eyes: "happy", far: [4, -7], mei: { eyes: "happy", arms: "wave" } }, [40, { arms: 3 }]); a(Q, { far: [4, -5], mei: { arms: "wave" } }, [43]); a(Q, {}, [45]); a(Q, { dh: -1, eyes: "blink", mei: { eyes: "blink", hy: 1 } }); a(400);
+}) };
+
+LIST.present = { name: "Present", still: 47, frames: story(0, (add, now) => {
+  const a = (ms, o = {}, back = [], front = []) => add(ms, Object.assign({ hat: "santa" }, o, { back, front }));
+  a(400); a(Q, { eyes: "blink", mei: { eyes: "blink" } }); a(160);
+  // a present walks in
+  for (let i = 0; i < 9; i++) a(i > 6 ? 110 : Q, i < 3 ? {} : { look: [1, 0], eyes: i < 6 ? "tall" : "open", dh: i === 3 ? 1 : 0, mei: { look: 1, arms: i > 4 ? "point" : "rest", mouth: i > 4 } }, [gift(48 - i * 2, 43 - (i % 2), { legs: i + 1 })]);
+  a(Q, { look: [1, 0], mei: { look: 1 } }, [gift(31, 45)]); a(Q, { look: [1, 0], eyes: "blink", mei: { look: 1, eyes: "blink" } }, [gift(31, G)]); a(400, { look: [1, 1], lean: 2, tilt: 1, mei: { look: 1, hx: 1 } }, [gift(31, G)]);
+  // knock, knock. it knocks back
+  for (let i = 0; i < 4; i++) a(i % 2 ? 120 : Q, { near: [i % 2 ? 15 : 18, 1], lean: 2, look: [1, 0], mei: { look: 1, hx: 1 } }, [gift(31 + (i % 2 ? 0 : 1), G)]);
+  a(240, { near: [6, 1], look: [1, 0], lean: 2, tilt: 1, mei: { look: 1, arms: "cheeks" } }, [gift(31, G)]);
+  for (let i = 0; i < 4; i++) a(i === 3 ? 320 : Q, { lean: -2, dh: 1, eyes: "tall", look: [1, 0], near: [-3, -3], far: [4, -3], mei: { look: 1, up: i ? 0 : 2, arms: "up", mouth: 1 } }, [gift(31, G - (i % 2 ? 0 : 2))]);
+  // pull the ribbon
+  a(Q, { near: [17, -3], lean: 2, look: [1, 0], mei: { look: 1, hx: 1 } }, [gift(31, G)]); const ribbon = (c) => { const [x, y] = c.near(); line(x + 3, y + 1, 37, 34, "z"); line(x + 3, y + 2, 37, 35, "Z"); };
+  for (let i = 0; i < 6; i++) a(Q, { x: -(i % 2), near: [12 - (i >> 1), -1], lean: -3 - (i >> 2), dh: -1, eyes: "narrow", look: [1, 0], mei: { arms: "cheeks", hx: -1, mouth: 1, eyes: i % 2 ? "blink" : "open" } }, [gift(31 - (i % 2), G)], [ribbon]);
+  const curl = (k) => () => { line(30 - k * 2, 26 + k * 3, 35 - k * 2, 24 + k * 4, "z"); line(35 - k * 2, 24 + k * 4, 38 - k * 2, 28 + k * 3, "z"); px(29 - k * 2, 27 + k * 3, "Z"); }, U = { untied: 1 };
+  a(Q, { x: -1, lean: -4, dh: -3, dw: 2, eyes: "blink", near: [-3, -4], far: [4, -4], mei: { up: 2, arms: "up", mouth: 1 } }, [gift(31, G, U)], [curl(0)]); a(Q, { dh: -2, dw: 1, eyes: "tall", look: [1, 0], near: [-3, -1], mei: { arms: "up" } }, [gift(31, G, U)], [curl(2)]); a(160, { look: [1, 0], mei: { look: 1 } }, [gift(31, G, U)], [curl(4)]);
+  // rattle, rattle
+  for (let i = 0; i < 8; i++) a(Q, { look: [1, 0], eyes: i > 3 ? "tall" : "open", lean: i > 3 ? -1 : 0, mei: { look: 1, arms: i > 3 ? "cheeks" : "rest", hx: i > 3 ? -1 : 0 } }, [gift(31 + (i % 2), G, { untied: 1, open: 1 }), lid(31 + (i % 2), 35 - (i % 4 === 1 ? 1 : i % 4 === 3 ? 2 : 0), U)]);
+  a(240, { look: [1, 0], eyes: "tall", lean: -1, mei: { look: 1, arms: "cheeks", hx: -1 } }, [gift(31, G, U)]);
+  // surprise!
+  const t0 = now(), box = gift(31, G, { untied: 1, open: 1 }), con = () => confetti((now() - t0) * 1.06 + 60), con1 = () => confetti((now() - t0) * 1.06 + 60, true), kid = (y, o) => mini(34, y, Object.assign({ hat: 1, legs: 0 }, o));
+  [[38, 28, 0], [32, 18, 1], [28, 11, 2], [27, 7, 1], [29, 8, 0], [33, 12, 0], [36, 19, 0]].forEach(([y, ly, l], i) => a(Q, { lean: i < 2 ? -3 : -1, dh: 1, eyes: i < 4 ? "tall" : "happy", look: [i < 4 ? 1 : 0, 0], near: [-3, -4], far: [4, -4], mei: { up: i === 1 ? 3 : i === 2 ? 2 : 0, look: 1, arms: "up", mouth: 1, eyes: i < 4 ? "open" : "happy" } }, [con(), kid(y, { arms: 3, eyes: "happy" }), lid(31 + i, ly - (i ? 0 : 3), U), box], [con1()]));
+  for (let i = 0; i < 12; i++) { const h = i % 4, s = i % 8 < 4 ? 1 : -1; a(Q, { up: [0, 2, 3, 1][h], dh: [-2, 1, 1, 0][h], tilt: h === 1 || h === 2 ? s : 0, eyes: "happy", near: s > 0 ? [-3, -2] : [-3, -7], far: s > 0 ? [4, -7] : [4, -2], mei: { eyes: "happy", arms: s > 0 ? "wave" : "up", mouth: 1, hy: h ? 0 : 1 } }, [con(), kid([38, 35, 34, 36][(i + 2) % 4], { arms: i % 4 < 2 ? 3 : 1, eyes: "happy" }), box, ...(i < 3 ? [lid(37 + i * 2, 27 + i * 9, U)] : [])], [con1()]); }
+  // time to go: back in the box
+  a(320, { eyes: "happy", look: [0, 0], far: [4, -5], mei: { eyes: "happy", arms: "wave" } }, [con(), kid(38, { arms: 3 }), box], [con1()]); a(Q, { look: [1, 0], far: [4, -6], mei: { look: 1, arms: "wave" } }, [con(), kid(41, { arms: 3 }), box], [con1()]); a(Q, { look: [1, 0], mei: { look: 1 } }, [con(), kid(45, { legs: null }), box, lid(31, 24, U)], [con1()]); a(Q, { look: [1, 0], eyes: "blink", mei: { look: 1, eyes: "blink" } }, [con(), gift(31, G, U), dust(29, 1)], [con1()]); a(160, { look: [1, 0], mei: { look: 1 } }, [con(), gift(31, G, U)], [con1()]);
+  a(Q, { look: [1, 0], eyes: "tall", dh: 1, mei: { look: 1 } }, [con(), gift(31, G - 1), () => { [[29, 30], [47, 30], [38, 27], [32, 27], [44, 27]].forEach(([x, y]) => rect(x, y, 1, 2, "y")); }], [con1()]); a(160, { look: [1, 0], mei: { look: 1, mouth: 1 } }, [con(), gift(31, G)], [con1()]); // tied again
+  a(Q, { look: [1, 0], mei: { look: 1 } }, [con(), gift(31, 44)], [con1()]); a(Q, { look: [1, 0], mei: { look: 1 } }, [con(), gift(31, 43, { legs: 0 })], [con1()]);
+  for (let i = 0; i < 9; i++) a(Q, { eyes: "happy", look: [0, 0], far: [i % 4 < 2 ? 5 : 3, -7], mei: { eyes: "happy", arms: i % 4 < 2 ? "wave" : "up" } }, [con(), gift(33 + i * 2, 43 - (i % 2), { legs: i + 1 })], [con1()]);
+  a(Q, { dh: -1, eyes: "blink", mei: { eyes: "blink", hy: 1 } }); a(400);
+}) };
+
 const IDLE = story(4, (add) => { add(1400); add(Q, { eyes: "blink", mei: { eyes: "blink" } }); add(600); for (let i = 0; i < 6; i++) add(160, { eyes: "happy", tilt: i % 2, mei: { eyes: "happy", arms: i % 2 ? "wave" : "up", mouth: 1 } }); add(500); });
 return { W, H, PAL, LIST, IDLE, dress, draw };
 })();
@@ -457,17 +656,22 @@ for (const id in Story.LIST) SCENES["s-" + id] = { story: Story.LIST[id] };
 SCENES.rider = { story: { frames: Story.IDLE, still: 0 }, view: [4, 8, 40, 40] };
 let solo = false; // stickers with the rider, or just Claude
 const viewOf = (def) => def.view || (solo ? [0, 8, 48, 40] : [0, 0, 48, 48]); // the part that shows: left, top, width, height
-function drawStory(ctx, def, i) { const [vx, vy, w, h] = viewOf(def), px = Story.draw(def.story.frames[i][0], solo && !def.view);
+function drawPose(ctx, def, pose) { const [vx, vy, w, h] = viewOf(def), px = Story.draw(pose, solo && !def.view);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = px[(y + vy) * Story.W + x + vx]; if (c) { ctx.fillStyle = Story.PAL[c]; ctx.fillRect(x, y, 1, 1); } } }
-const storyLength = (def) => def.story.total || (def.story.total = def.story.frames.reduce((sum, f) => sum + f[1], 0));
-function storyFrame(def, now) { let t = now % storyLength(def), i = 0; while (t >= def.story.frames[i][1]) t -= def.story.frames[i++][1]; return i; }
+// At rest a sticker idles in its first pose: a blink, a glance. A tap plays its story once, and the story ends in that same pose.
+const total = (frames) => frames.reduce((sum, f) => sum + f[1], 0);
+function frameAt(frames, t) { let i = 0; while (t >= frames[i][1]) t -= frames[i++][1]; return i; }
+function idleOf(def) { const rest = def.story.frames[0][0], as = (o) => Object.assign({}, rest, o), blink = as({ eyes: "blink", mei: { eyes: "blink" } });
+  return [[rest, 1900], [blink, 80], [rest, 1500], [as({ look: [1, 0], mei: { look: 1 } }), 700], [rest, 1100], [blink, 80], [rest, 160], [blink, 80], [rest, 1400], [as({ mei: { hx: -1, look: -1 } }), 600], [rest, 700]]; }
+function leadOf(def) { const same = (p) => Story.draw(p).join(), calm = [same(def.idle[0][0]), same(def.idle[1][0])]; let t = 0; for (const [pose, ms] of def.story.frames) { if (!calm.includes(same(pose))) break; t += ms; } return t; } // a tap skips the opening pause
+for (const id in SCENES) { const def = SCENES[id]; def.idle = idleOf(def); def.length = total(def.story.frames); def.idleLength = total(def.idle); def.lead = leadOf(def); }
 const fileName = (id) => `claude-${id.replace(/^s-/, "").toLowerCase()}`;
 
 /* ---------- page ---------- */
 const swatches = document.getElementById("swatches"), stickers = document.getElementById("stickers");
 stickers.innerHTML = Object.entries(Story.LIST).map(([id, s]) => `<li class="take">
-    <div class="scene" data-scene="s-${id}" role="img" aria-label="${s.name}"><canvas width="48" height="48"></canvas></div>
-    <div class="card label"><h2>${s.name}</h2><button type="button" class="save" id="save-s-${id}" data-save="s-${id}" aria-label="Save ${s.name} as a GIF" hidden>Save GIF</button></div>
+    <button type="button" class="scene" id="play-s-${id}" data-scene="s-${id}" aria-label="${s.name}. Tap to play."><canvas width="48" height="48"></canvas></button>
+    <div class="card label"><h2>${s.name}</h2><button type="button" class="save" id="share-s-${id}" data-share="s-${id}" aria-label="Share ${s.name}" hidden>Share</button><button type="button" class="save" id="save-s-${id}" data-save="s-${id}" aria-label="Save ${s.name} as a GIF" hidden>Save GIF</button></div>
   </li>`).join("");
 document.getElementById("opt-ride").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; solo = b.dataset.v === "solo";
   e.currentTarget.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === b)); live.forEach((s) => (s.dirty = true)); });
@@ -512,30 +716,33 @@ const makeGif = (id) => storyGif(SCENES[id]);
 // A still of each story's best moment, with no backdrop, for iPhone stickers
 function makeSticker(id) {
   const def = SCENES[id], [, , w, h] = viewOf(def), small = document.createElement("canvas"), big = document.createElement("canvas"); small.width = w; small.height = h; big.width = w * 12; big.height = h * 12;
-  drawStory(small.getContext("2d"), def, def.story.still); const c = big.getContext("2d"); c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, w * 12, h * 12);
+  drawPose(small.getContext("2d"), def, def.story.frames[def.story.still][0]); const c = big.getContext("2d"); c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, w * 12, h * 12);
   return new Promise((done) => big.toBlob(done, "image/png"));
 }
-// Where a save goes: on a computer the file downloads (through the Claude viewer's prompt when the page is inside it).
-// On a phone the sticker opens in a sheet instead: holding the picture offers Save to Photos, and the button opens the share sheet.
-let downloads = null; const plain = !window.claude, touch = matchMedia("(pointer: coarse)").matches;
+// Share hands the GIF straight to the device's own share menu: Messages, other apps, Save Image. Computers also get a Save button.
+// Where there is no share menu (some in-app browsers), a phone opens the GIF in a sheet instead, to hold and save to Photos.
+let downloads = null, native = false; const plain = !window.claude, touch = matchMedia("(pointer: coarse)").matches;
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const offer = () => document.querySelectorAll(".save").forEach((b) => (b.hidden = false));
-if (plain || touch) offer();
+const canShare = (file) => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; } };
+function offer() { const share = native || touch, save = !touch && (plain || !!downloads);
+  document.querySelectorAll("[data-share]").forEach((b) => (b.hidden = !share)); document.querySelectorAll("[data-save]").forEach((b) => (b.hidden = !save)); stickers.classList.toggle("both", share && save); }
+native = canShare(new File([new Uint8Array(1)], "claude.gif", { type: "image/gif" })); offer();
 if (!plain && window.claude.use) window.claude.use("downloads").then((d) => { if (d) { downloads = d; offer(); } }).catch(() => {});
+const made = { key: "", file: null }; // the last GIF, so sharing it again is instant
+function gifFile(id) { const key = [id, solo, backdrop, JSON.stringify(who)].join(); if (made.key !== key) { made.file = new File([makeGif(id)], `${fileName(id)}.gif`, { type: "image/gif" }); made.key = key; } return made.file; }
 function browserSave(file) { const url = URL.createObjectURL(file), a = document.createElement("a");
   a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
 const sheet = document.getElementById("sheet"), sheetImg = document.getElementById("sheet-img"), sheetGo = document.getElementById("sheet-go"), sheetKind = document.getElementById("sheet-kind");
 let held = null; // { name, from, gif: { file, url }, sticker }
-const canShare = (file) => { try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; } };
 function showKind(kind) { const f = held[kind]; held.kind = kind;
   sheetImg.src = f.url; sheetImg.alt = `${held.name}, ${kind === "gif" ? "animated" : "sticker with no background"}`; sheetImg.classList.toggle("clear", kind === "sticker" || !backdrop);
   document.getElementById("sheet-hint").textContent = kind === "gif" ? "Touch and hold the picture, then choose Save to Photos." : "Touch and hold the picture and choose Save to Photos. Then open it in Photos, touch and hold the rider, and choose Add Sticker.";
   sheetKind.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind));
-  sheetGo.hidden = !(downloads || canShare(f.file)); }
+  sheetGo.hidden = !(downloads || native); }
 async function openSheet(id, name, from) {
-  const wrap = (bytes, filename, type) => { const file = new File([bytes], filename, { type }); return { file, url: URL.createObjectURL(file) }; };
-  held = { name, from, gif: wrap(makeGif(id), `${fileName(id)}.gif`, "image/gif") };
-  if (apple) held.sticker = wrap(await makeSticker(id), `${fileName(id)}-sticker.png`, "image/png");
+  const wrap = (file) => ({ file, url: URL.createObjectURL(file) });
+  held = { name, from, gif: wrap(gifFile(id)) };
+  if (apple) held.sticker = wrap(new File([await makeSticker(id)], `${fileName(id)}-sticker.png`, { type: "image/png" }));
   document.getElementById("sheet-title").textContent = name; sheetKind.hidden = !held.sticker; showKind("gif"); sheet.hidden = false; document.getElementById("sheet-close").focus();
 }
 function closeSheet() { if (!held) return; sheet.hidden = true; sheetImg.removeAttribute("src"); [held.gif, held.sticker].forEach((f) => f && URL.revokeObjectURL(f.url)); held.from && held.from.focus(); held = null; }
@@ -545,17 +752,19 @@ sheetGo.addEventListener("click", () => { const file = held && held[held.kind].f
 document.getElementById("sheet-close").addEventListener("click", closeSheet);
 sheet.addEventListener("click", (ev) => { if (ev.target === sheet) closeSheet(); });
 addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeSheet(); });
-document.querySelector(".wrap").addEventListener("click", async (ev) => {
-  const b = ev.target.closest(".save"); if (!b || b.disabled || !(downloads || plain || touch)) return;
-  const id = b.dataset.save, name = b.closest(".take").querySelector("h2").textContent; b.disabled = true; let say = "Save GIF";
-  try {
-    if (touch) await openSheet(id, name, b);
-    else { const file = new File([makeGif(id)], `${fileName(id)}.gif`, { type: "image/gif" }); if (downloads) await downloads.save({ filename: file.name, data: file }); else browserSave(file); say = "Saved"; }
-  } catch (err) { const code = err && err.code;
+const nameOf = (b) => b.closest(".take").querySelector("h2").textContent;
+async function share(b) { const id = b.dataset.share;
+  if (native) try { await navigator.share({ files: [gifFile(id)] }); return; } catch (err) { // closing the menu, or tapping twice, is not a failure
+    if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) return; native = false; offer(); }
+  if (touch) await openSheet(id, nameOf(b), b); else if (plain || downloads) await save(document.getElementById(`save-${id}`)); }
+async function save(b) { if (b.disabled) return; b.disabled = true; let say = "Save GIF";
+  try { const file = gifFile(b.dataset.save); if (downloads) await downloads.save({ filename: file.name, data: file }); else browserSave(file); say = "Saved"; }
+  catch (err) { const code = err && err.code;
     if (code === "rate_limited") say = "Try again";
-    else if (code !== "declined") { document.querySelectorAll(".save").forEach((o) => (o.hidden = true)); document.getElementById("save-note").hidden = false; } }
-  b.textContent = say; b.disabled = false; if (say !== "Save GIF") setTimeout(() => (b.textContent = "Save GIF"), 2500);
-});
+    else if (code !== "declined") { document.querySelectorAll("[data-save]").forEach((o) => (o.hidden = true)); document.getElementById("save-note").hidden = false; } }
+  b.textContent = say; b.disabled = false; if (say !== "Save GIF") setTimeout(() => (b.textContent = "Save GIF"), 2500); }
+document.addEventListener("touchstart", () => {}, { passive: true }); // lets iPhones show the pressed state
+stickers.addEventListener("click", (ev) => { const b = ev.target.closest(".save"); if (b) (b.dataset.share ? share : save)(b); });
 
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -582,13 +791,16 @@ const pick = (list) => Math.random() * list.length | 0;
 document.getElementById("shuffle").addEventListener("click", () => dress({ len: LENGTHS[pick(LENGTHS)][0], hair: pick(HAIRS), skin: pick(SKINS), style: CUTS[pick(CUTS)][0], bottom: KINDS[pick(KINDS)][0], top: pick(TOPS), bot: pick(BOTS) }));
 document.getElementById("reset").addEventListener("click", () => dress(MEILAN));
 
-const live = [...document.querySelectorAll(".scene")].map((el) => { const cv = el.querySelector("canvas"); return { def: SCENES[el.dataset.scene], cv, ctx: cv.getContext("2d"), dirty: true }; });
-function paint(s, now) { const i = still ? s.def.story.still : storyFrame(s.def, now); if (i === s.i && !s.dirty) return; s.i = i; s.dirty = false;
-  const [, , w, h] = viewOf(s.def); if (s.cv.height !== h) { s.cv.width = w; s.cv.height = h; } else s.ctx.clearRect(0, 0, w, h); drawStory(s.ctx, s.def, i); }
+const live = [...document.querySelectorAll(".scene")].map((el, n) => { const cv = el.querySelector("canvas"), s = { def: SCENES[el.dataset.scene], cv, ctx: cv.getContext("2d"), dirty: true, start: null, rested: -n * 2900 };
+  el.addEventListener("click", () => { if (s.start == null) s.start = performance.now() - s.def.lead; }); return s; });
+function paint(s, now) { const { def } = s; if (s.start != null && now - s.start >= def.length) { s.start = null; s.rested = now; }
+  const playing = s.start != null, frames = playing ? def.story.frames : def.idle, i = playing ? frameAt(frames, Math.max(0, now - s.start)) : still ? 0 : frameAt(frames, (now - s.rested) % def.idleLength), pose = frames[i][0];
+  if (pose === s.pose && !s.dirty) return; s.pose = pose; s.dirty = false;
+  const [, , w, h] = viewOf(def); if (s.cv.height !== h) { s.cv.width = w; s.cv.height = h; } else s.ctx.clearRect(0, 0, w, h); drawPose(s.ctx, def, pose); }
 function frame(now) { for (const s of live) paint(s, now); requestAnimationFrame(frame); }
 
 dress({});
-window.__scenes = { SCENES, Story, dress, makeGif, makeSticker };
+window.__scenes = { SCENES, Story, dress, makeGif, makeSticker, live };
 requestAnimationFrame(frame);
 })();
 </script>
